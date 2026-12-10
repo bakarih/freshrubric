@@ -1,14 +1,14 @@
 # Roadmap
 
-Milestones are sequenced so work is never blocked waiting on Azure: M0–M3 need no Azure account. Azure OpenAI no longer needs an access request for standard use, but it does need model quota in the chosen region, and a new subscription may have to request it. M0–M3 cover that lead time.
+Milestones are sequenced so work is never blocked waiting on Azure: The build work in M0–M3 needs no Azure account. Azure OpenAI no longer needs an access request for standard use, but it does need model quota in the chosen region, and a new subscription may have to request it. M0–M3 cover that lead time.
 
-**Current status: M0 in progress.** Coding style, linting, tooling, and CI are decided ([ADR-0003](adr/0003-python-toolchain-and-conventions.md)), as is the Functions hosting plan ([ADR-0004](adr/0004-flex-consumption-hosting.md)). No application code yet.
+**Current status: M0 in progress.** Coding style, linting, tooling, CI and the Functions hosting plan are decided ([ADR-0003](adr/0003-python-toolchain-and-conventions.md), [ADR-0004](adr/0004-flex-consumption-hosting.md)), and the scaffolding, CI workflow, Dependabot config and agent rules are in the repo. Remaining for M0: confirm Azure OpenAI quota. No application code yet.
 
 ## Base pipeline (ADR-0001)
 
 | Milestone | What | Needs | Status |
 |---|---|---|---|
-| M0 | Repo, license, CI skeleton; decide coding style and linting in planning; confirm Azure OpenAI quota | Nothing | In progress: conventions and hosting decided, scaffolding and CI in place; Azure OpenAI quota check pending |
+| M0 | Repo, license, CI skeleton; decide coding style and linting in planning; confirm Azure OpenAI quota | Nothing, except an Azure subscription for the quota check | In progress: conventions, hosting, scaffolding, CI and agent rules in place; Azure OpenAI quota check pending |
 | M1 | `JobPosting` schema + normalizers (TDD, fixtures) | Nothing | Not started |
 | M2 | HTTP client layer: real Greenhouse, Lever, Ashby calls | Nothing | Not started |
 | M3 | Local pipeline + Azurite (Blob emulator) | Nothing | Not started |
