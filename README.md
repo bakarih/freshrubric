@@ -11,7 +11,8 @@ freshrubric fixes that. It ingests live job postings and company culture context
 **Design phase. No application code yet.**
 
 - Architecture and scope are decided: see [ADR-0001](docs/adr/0001-reality-grounding-layer.md) and [ADR-0002](docs/adr/0002-drift-detection-agent-swarm.md).
-- Implementation starts at Milestone 0. See the [roadmap](docs/roadmap.md).
+- Milestone 0 is in progress. The toolchain, code conventions, CI shape ([ADR-0003](docs/adr/0003-python-toolchain-and-conventions.md)) and Functions hosting plan ([ADR-0004](docs/adr/0004-flex-consumption-hosting.md)) are decided, and the project scaffolding, CI workflow and agent rules are in the repo. Confirming Azure OpenAI quota is what's left.
+- Application code starts at Milestone 1. See the [roadmap](docs/roadmap.md).
 - This README will be updated as each milestone lands. If it says something is built, it is in this repo.
 
 ## How it will work
