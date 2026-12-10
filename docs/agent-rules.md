@@ -68,7 +68,7 @@ So "secrets never get committed" is written once in AGENTS.md and enforced in th
 
 Run these in a terminal in the repo.
 
-1. **Check the version.** `claude --version`. Reading AGENTS.md without an import needs v2.1.277+, and `/context all` and `/doctor prompt-audit` are newer still. The `@AGENTS.md` import works on every version.
+1. **Check the version.** `claude --version`. The version notes in these steps were written on 2026-11-18 and the steps have not been run end to end, so treat a missing command as a version difference. Reading AGENTS.md without an import needs v2.1.277+, and `/context all` and `/doctor prompt-audit` are newer still. The `@AGENTS.md` import works on every version.
 2. **Show what's wired in.** Start `claude` and run `/memory`. It lists the user and project memory files, including `~/.claude/CLAUDE.md` and `./CLAUDE.md`.
 3. **Prove AGENTS.md is in context without a file read.** Run `/context all` (or `/context` on older versions) and look under **Memory files**. Then ask: *"Without opening any files, what does AGENTS.md say about secrets?"* Claude answers from context, with no Read tool call.
 4. **Show why the import matters.** Run `git show 7867b59:CLAUDE.md`. The old CLAUDE.md only told Claude to read AGENTS.md, and the docs say that way "Claude sees AGENTS.md only if it decides to open the file."
