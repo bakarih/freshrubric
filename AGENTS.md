@@ -20,7 +20,7 @@ Rules for AI coding assistants (Claude Code, Copilot, Codex, and others) working
 
 If a new dependency, naming convention, test boundary, or other choice comes up that isn't covered by an ADR or an explicit instruction: **stop and raise it for a planning decision.** Do not decide it inline while coding.
 
-Coding style and linting rules are deliberately undecided until Milestone 0. Do not pick defaults on your own.
+Coding style, linting, and tooling are decided in [ADR-0003](docs/adr/0003-python-toolchain-and-conventions.md). Follow it. Anything it doesn't cover goes back to planning; do not pick defaults on your own.
 
 ## Ground rules
 
@@ -28,3 +28,7 @@ Coding style and linting rules are deliberately undecided until Milestone 0. Do 
 - **Don't re-open decided architecture** without a planning conversation. The decisions are in `docs/adr/`.
 - **Keep the README honest.** Only describe something as built once it is in this repo.
 - **Write an ADR** (`docs/adr/000N-title.md`, with Status / Context / Decision / Consequences) for any new load-bearing dependency, new Azure resource type, reversal of a prior ADR, or real tradeoff pause. Skip it for naming, version bumps, and routine files. Link each new ADR from `docs/adr/README.md`.
+
+## Area rules
+
+Short, area-specific rules live in [`.claude/rules/`](.claude/rules/), one Markdown file per area. Each file's `paths:` frontmatter lists the files it covers. Claude Code loads them automatically; any other agent should read the matching file before editing in that area. They only restate decisions already in `docs/adr/`. [docs/agent-rules.md](docs/agent-rules.md) maps every rule file: where it lives, who reads it, and when.
