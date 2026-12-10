@@ -114,7 +114,7 @@ How every decision in this ADR, and every future one, gets made:
 - **Decisions are made by the maintainer in planning (Claude Code plan mode)**: architecture, coding style, linting rules, testing strategy, features and milestone scope, CI/CD design, and documentation strategy.
 - **Implementation is AI-assisted.** It executes already-decided designs and conventions. If something undecided comes up mid-implementation, it goes back to planning instead of being decided inline.
 
-Coding style and linting rules are deliberately left open here, to be decided in planning at Milestone 0.
+Coding style and linting rules are deliberately left open here, to be decided in planning at Milestone 0. (They were: see [ADR-0003](0003-python-toolchain-and-conventions.md).)
 
 ## Consequences
 

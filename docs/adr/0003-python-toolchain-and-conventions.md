@@ -45,7 +45,7 @@ The Python version is tied to the Azure Functions hosting plan: Linux Consumptio
   | `DTZ` | timezone-aware datetimes |
 
   Tests ignore `S101` (assert) and `D`.
-- **mypy `--strict`** as the type checker. It's pure Python, so it installs through uv without a Node runtime, and it has a Pydantic plugin if M1 chooses Pydantic. Pyright was the serious alternative (faster, matches VS Code's Pylance); Astral's ty was still pre-1.0 beta.
+- **mypy `--strict`** as the type checker. It installs from PyPI through uv with no Node runtime, and it has a Pydantic plugin if M1 chooses Pydantic. Pyright was the serious alternative (faster, matches VS Code's Pylance); Astral's ty was still in beta when this was decided.
 
 ### ADR-0003d: Pre-commit hooks
 
