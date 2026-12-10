@@ -6,6 +6,10 @@ local.settings.json
 *.pem
 *.key
 
+# Claude Code personal files (never committed)
+CLAUDE.local.md
+.claude/settings.local.json
+
 # Python
 __pycache__/
 *.py[cod]
@@ -30,3 +34,6 @@ azurite/
 .vscode/
 .idea/
 .DS_Store
+
+# Build output
+dist/
