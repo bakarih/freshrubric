@@ -8,5 +8,6 @@ Each board's fixtures were built from real responses recorded on 2026-12-10. The
 |---|---|---|
 | [Greenhouse](greenhouse/) | `GET boards-api.greenhouse.io/v1/boards/{token}/jobs?content=true` | `content` is HTML-escaped once after JSON decoding; timestamps carry a US-Eastern offset; `offices` is a list, and an office's `location` can be null; `metadata`, `requisition_id` and `education` can be null or missing |
 | [Lever](lever/) | `GET api.lever.co/v0/postings/{site}?mode=json` | The top level is a bare array; no company name; `createdAt` is epoch milliseconds; plain-text fields use non-breaking-space lines as paragraph breaks; `salaryRange` and `categories.commitment`/`department` are absent on some postings; `workplaceType` can be `unspecified`; `allLocations` can repeat `location` |
+| [Ashby](ashby/) | `GET api.ashbyhq.com/posting-api/job-board/{board}?includeCompensation=true` | No company name; `isRemote` is true on a hybrid job; `compensation` is present but empty (null summaries, empty lists) when pay isn't published; a component's `currencyCode` can be null or absent; equity percentages carry a float `maxValue`; `secondaryLocations` can repeat the primary `location`; `address` keys vary and can be empty strings |
 
 When a board's real shape changes, re-record it, update the fixture's structure, and keep the text synthetic.

@@ -1,0 +1,214 @@
+{
+  "jobs": [
+    {
+      "id": "3a8e9c7b-4d5e-4f60-b1c2-d3e4f5a6b7c8",
+      "title": "Engineering Manager - EU",
+      "department": "Engineering",
+      "team": "EMEA Engineering",
+      "employmentType": "FullTime",
+      "location": "Remote - European Union",
+      "secondaryLocations": [
+        {
+          "location": "Spain",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "Spain",
+              "addressCountry": "Spain",
+              "addressLocality": "Spain"
+            }
+          }
+        },
+        {
+          "location": "Italy",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "",
+              "addressCountry": "Italy",
+              "addressLocality": ""
+            }
+          }
+        }
+      ],
+      "publishedAt": "2024-03-04T14:29:08.532+00:00",
+      "isListed": true,
+      "isRemote": true,
+      "workplaceType": "Remote",
+      "address": {
+        "postalAddress": {
+          "postalCode": "",
+          "addressRegion": "",
+          "addressCountry": "European Union",
+          "addressLocality": ""
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/tindercove/3a8e9c7b-4d5e-4f60-b1c2-d3e4f5a6b7c8",
+      "applyUrl": "https://jobs.ashbyhq.com/tindercove/3a8e9c7b-4d5e-4f60-b1c2-d3e4f5a6b7c8/application",
+      "descriptionHtml": "<p style=\"min-height:1.5em\">Hi 👋 I’m <a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://tindercove.example/team/rowan\">Rowan</a>, and I run engineering in Europe.</p><h2>What you’ll do</h2><ul style=\"min-height:1.5em\"><li><p style=\"min-height:1.5em\">Lead a team of six</p></li><li><p style=\"min-height:1.5em\">Hire carefully</p></li></ul>",
+      "descriptionPlain": "Hi 👋 I’m Rowan https://tindercove.example/team/rowan, and I run engineering in Europe.\n\nWhat you’ll do\n\n\n\nLead a team of six\n\nHire carefully\n\n",
+      "shouldDisplayCompensationOnJobPostings": true,
+      "compensation": {
+        "compensationTierSummary": "€150K – €250K • Offers Equity • Offers Bonus",
+        "scrapeableCompensationSalarySummary": "€150K - €250K",
+        "compensationTiers": [
+          {
+            "id": "4b9f0d8c-5e6f-4071-c2d3-e4f5a6b7c8d9",
+            "tierSummary": "€150K – €250K • Offers Equity • Offers Bonus",
+            "title": "EU",
+            "additionalInformation": null,
+            "components": [
+              {
+                "id": "5c0a1e9d-6f70-4182-d3e4-f5a6b7c8d9e0",
+                "summary": "Offers Equity",
+                "compensationType": "EquityPercentage",
+                "interval": "NONE",
+                "currencyCode": null,
+                "minValue": null,
+                "maxValue": 0.16
+              },
+              {
+                "id": "6d1b2fae-7081-4293-e4f5-a6b7c8d9e0f1",
+                "summary": "€150K – €250K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "EUR",
+                "minValue": 150000,
+                "maxValue": 250000
+              },
+              {
+                "id": "7e2c30bf-8192-43a4-f5a6-b7c8d9e0f1a2",
+                "summary": "Offers Bonus",
+                "compensationType": "Bonus",
+                "interval": "1 YEAR",
+                "currencyCode": "EUR",
+                "minValue": null,
+                "maxValue": null
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "compensationType": "EquityPercentage",
+            "interval": "NONE",
+            "currencyCode": null,
+            "minValue": null,
+            "maxValue": 0.16
+          },
+          {
+            "compensationType": "Salary",
+            "interval": "1 YEAR",
+            "currencyCode": "EUR",
+            "minValue": 150000,
+            "maxValue": 250000
+          },
+          {
+            "compensationType": "Bonus",
+            "interval": "1 YEAR",
+            "currencyCode": "EUR",
+            "minValue": null,
+            "maxValue": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "8f3d41c0-92a3-44b5-a6b7-c8d9e0f1a2b3",
+      "title": "Product Designer",
+      "department": "Design",
+      "team": "Design",
+      "employmentType": "FullTime",
+      "location": "Lisbon",
+      "secondaryLocations": [],
+      "publishedAt": "2026-10-21T09:15:42.118+00:00",
+      "isListed": true,
+      "isRemote": true,
+      "workplaceType": "Hybrid",
+      "address": {
+        "postalAddress": {
+          "addressCountry": "Portugal"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/tindercove/8f3d41c0-92a3-44b5-a6b7-c8d9e0f1a2b3",
+      "applyUrl": "https://jobs.ashbyhq.com/tindercove/8f3d41c0-92a3-44b5-a6b7-c8d9e0f1a2b3/application",
+      "descriptionHtml": "<p>At Tindercove, we’re building calm tools for busy teams.</p><p>Design them with us.</p>",
+      "descriptionPlain": "At Tindercove, we’re building calm tools for busy teams.\n\nDesign them with us.\n\n",
+      "shouldDisplayCompensationOnJobPostings": false,
+      "compensation": {
+        "compensationTierSummary": null,
+        "scrapeableCompensationSalarySummary": null,
+        "compensationTiers": [],
+        "summaryComponents": []
+      }
+    },
+    {
+      "id": "904e52d1-a3b4-45c6-b7c8-d9e0f1a2b3c4",
+      "title": "Account Executive",
+      "department": "Sales",
+      "team": "Mid-Market",
+      "employmentType": "FullTime",
+      "location": "New York",
+      "secondaryLocations": [
+        {
+          "location": "New York",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "United States"
+            }
+          }
+        },
+        {
+          "location": "Toronto",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Canada",
+              "addressLocality": "Toronto"
+            }
+          }
+        }
+      ],
+      "publishedAt": "2026-12-01T18:02:11.007+00:00",
+      "isListed": true,
+      "isRemote": false,
+      "workplaceType": "OnSite",
+      "address": {
+        "postalAddress": {
+          "addressCountry": "United States",
+          "addressLocality": "New York"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/tindercove/904e52d1-a3b4-45c6-b7c8-d9e0f1a2b3c4",
+      "applyUrl": "https://jobs.ashbyhq.com/tindercove/904e52d1-a3b4-45c6-b7c8-d9e0f1a2b3c4/application",
+      "descriptionHtml": "<p>Sell calm tools.</p>",
+      "descriptionPlain": "Sell calm tools.\n\n",
+      "shouldDisplayCompensationOnJobPostings": true,
+      "compensation": {
+        "compensationTierSummary": "$120K – $140K • Offers Equity • Offers Commission",
+        "scrapeableCompensationSalarySummary": "$120K - $140K",
+        "compensationTiers": [],
+        "summaryComponents": [
+          {
+            "compensationType": "Salary",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": 120000,
+            "maxValue": 140000
+          },
+          {
+            "compensationType": "EquityCashValue",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": null,
+            "maxValue": null
+          },
+          {
+            "compensationType": "Commission",
+            "minValue": null,
+            "maxValue": null,
+            "interval": "1 YEAR"
+          }
+        ]
+      }
+    }
+  ],
+  "apiVersion": "1"
+}
