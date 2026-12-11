@@ -45,3 +45,8 @@ def test_empty_input_gives_empty_text(html: str) -> None:
 
 def test_plain_text_passes_through() -> None:
     assert html_to_text("Just text") == "Just text"
+
+
+def test_newlines_in_the_markup_are_spaces() -> None:
+    html = "<ul>\n<li>Build\n jobs</li>\n<li>Ship</li>\n</ul>\n<p>Two\nlines</p>"
+    assert html_to_text(html) == "- Build jobs\n- Ship\n\nTwo lines"

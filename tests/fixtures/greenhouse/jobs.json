@@ -1,0 +1,101 @@
+{
+  "jobs": [
+    {
+      "absolute_url": "https://quillfeather.example/jobs/search?gh_jid=4100001",
+      "data_compliance": [
+        {
+          "type": "gdpr",
+          "requires_consent": false,
+          "requires_processing_consent": false,
+          "requires_retention_consent": false,
+          "retention_period": null,
+          "demographic_data_consent_applies": false
+        }
+      ],
+      "internal_job_id": 2900001,
+      "location": {"name": "Lisbon, Portugal"},
+      "metadata": null,
+      "id": 4100001,
+      "updated_at": "2026-11-19T12:12:30-05:00",
+      "requisition_id": "See Opening ID",
+      "title": "Platform Engineer, Data Ingestion",
+      "company_name": "Quillfeather Labs",
+      "first_published": "2026-11-06T10:32:55-05:00",
+      "language": "en",
+      "ai_disclaimer": null,
+      "include_ai_disclaimer": false,
+      "ai_opt_out_request_url": "https://quillfeather.example/privacy/opt-out",
+      "application_deadline": null,
+      "content": "&lt;h2&gt;Who we are&lt;/h2&gt;\n&lt;h3&gt;About Quillfeather&lt;/h3&gt;\n&lt;p&gt;Quillfeather Labs makes tooling for small R&amp;amp;D teams.&lt;/p&gt;\n&lt;h3&gt;What you will do&lt;/h3&gt;\n&lt;ul&gt;\n&lt;li&gt;Build ingestion jobs&lt;/li&gt;\n&lt;li&gt;Keep them boring&lt;/li&gt;\n&lt;/ul&gt;",
+      "departments": [
+        {"id": 380001, "name": "1201 Platform Engineering", "child_ids": [], "parent_id": 290001}
+      ],
+      "offices": [
+        {
+          "id": 65001,
+          "name": "EMEA",
+          "location": null,
+          "child_ids": [89001, 89002, 89003],
+          "parent_id": null
+        }
+      ],
+      "education": "education_optional"
+    },
+    {
+      "absolute_url": "https://quillfeather.example/jobs/search?gh_jid=4100002",
+      "data_compliance": [],
+      "internal_job_id": 2900002,
+      "location": {"name": "Porto, Portugal"},
+      "metadata": [
+        {"id": 10200001, "name": "Workplace Type", "value": "Hybrid", "value_type": "single_select"},
+        {"id": 9200001, "name": "Is this part of the pilot?", "value": false, "value_type": "yes_no"}
+      ],
+      "id": 4100002,
+      "updated_at": "2026-12-09T15:52:56-05:00",
+      "requisition_id": null,
+      "title": "Field Operations Lead",
+      "company_name": "Quillfeather Labs",
+      "first_published": "2026-11-10T04:49:33-05:00",
+      "language": "en",
+      "ai_disclaimer": null,
+      "include_ai_disclaimer": false,
+      "ai_opt_out_request_url": "https://quillfeather.example/privacy/opt-out",
+      "application_deadline": "2027-01-31",
+      "content": "&lt;div class=&quot;content-intro&quot;&gt;&lt;p&gt;&lt;span style=&quot;font-size: 12pt;&quot;&gt;Quillfeather started in a garage.&lt;/span&gt;&lt;/p&gt;&lt;/div&gt;&lt;p&gt;Lead the field team.&lt;/p&gt;",
+      "departments": [
+        {"id": 421001, "name": "Operations", "child_ids": [], "parent_id": 73001},
+        {"id": 421002, "name": "Field", "child_ids": [], "parent_id": 421001}
+      ],
+      "offices": [
+        {"id": 155, "name": "Porto, Portugal", "location": "Porto, Portugal", "child_ids": [], "parent_id": 64001},
+        {"id": 156, "name": "Braga", "location": "Braga, Portugal", "child_ids": [], "parent_id": 64001},
+        {"id": 157, "name": "Iberia", "location": null, "child_ids": [155, 156], "parent_id": null}
+      ],
+      "education": "education_required"
+    },
+    {
+      "absolute_url": "https://job-boards.greenhouse.io/quillfeather/jobs/4100003",
+      "data_compliance": [],
+      "internal_job_id": 2900003,
+      "location": {"name": "Remote, United Kingdom"},
+      "metadata": [
+        {"id": 4500001, "name": "Quota Coverage Type", "value": "n/a", "value_type": "single_select"}
+      ],
+      "id": 4100003,
+      "updated_at": "2026-12-09T10:55:24-05:00",
+      "requisition_id": "7001",
+      "title": "Associate Backend Engineer",
+      "company_name": "Quillfeather Labs",
+      "first_published": "2026-12-08T19:03:42-05:00",
+      "language": "en",
+      "ai_disclaimer": null,
+      "include_ai_disclaimer": false,
+      "ai_opt_out_request_url": "https://quillfeather.example/privacy/opt-out",
+      "application_deadline": null,
+      "content": "&lt;p&gt;Write Python.&lt;/p&gt;",
+      "departments": [],
+      "offices": []
+    }
+  ],
+  "meta": {"total": 3}
+}
