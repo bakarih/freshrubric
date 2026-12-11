@@ -8,6 +8,7 @@ Each ADR records one significant decision (or a batch of related sub-decisions) 
 | [0002](0002-drift-detection-agent-swarm.md) | Drift-detection agent swarm and human-reviewed feedback loop | Partially accepted (2026-08-26); ingestion mechanism deferred |
 | [0003](0003-python-toolchain-and-conventions.md) | Python toolchain, code conventions, and CI shape | Accepted (2026-10-19) |
 | [0004](0004-flex-consumption-hosting.md) | Host the Function App on the Flex Consumption plan | Accepted (2026-10-19) |
+| [0005](0005-posting-model-and-test-policy.md) | Posting model, test policy, and the retrieve-only endpoint | Accepted (2026-12-11) |
 
 ## When to write a new ADR
 

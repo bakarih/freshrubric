@@ -9,15 +9,15 @@ Milestones are sequenced so work is never blocked waiting on Azure: The build wo
 | Milestone | What | Needs | Status |
 |---|---|---|---|
 | M0 | Repo, license, CI skeleton; decide coding style and linting in planning; confirm Azure OpenAI quota | Nothing, except an Azure subscription for the quota check | In progress: conventions, hosting, scaffolding, CI and agent rules in place; Azure OpenAI quota check pending |
-| M1 | `JobPosting` schema + normalizers (TDD, fixtures) | Nothing | Not started |
+| M1 | `JobPosting` schema + normalizers (TDD, fixtures); decisions in [ADR-0005](adr/0005-posting-model-and-test-policy.md) | Nothing | In progress |
 | M2 | HTTP client layer: real Greenhouse, Lever, Ashby calls | Nothing | Not started |
 | M3 | Local pipeline + Azurite (Blob emulator) | Nothing | Not started |
 | M4 | Azure foundation via Bicep (Storage, AI Search, App Insights) | Azure subscription | Not started |
 | M5 | Ingestion wired to real Blob + AI Search indexer; careers-page fetch with guardrails | Azure subscription | Not started |
 | M6 | LangChain RAG generation with citations, job description generator first | Azure OpenAI quota | Not started |
-| M7 | Azure Functions wrapper on Flex Consumption (timer + HTTP triggers) + cost-ceiling automation | Azure OpenAI quota | Not started |
+| M7 | Azure Functions wrapper on Flex Consumption (timer + HTTP triggers: generate, and retrieve-only per ADR-0005e) + cost-ceiling automation | Azure OpenAI quota | Not started |
 | M8 | CI/CD deploy pipeline + nightly live tests | Azure OpenAI quota | Not started |
-| M9 | Extend to rubric and interview-prep generators; BDD capstone; README polish | Azure OpenAI quota | Not started |
+| M9 | Extend to rubric and interview-prep generators; SpectrumHire integration through the retrieve endpoint (its Interview Plan Builder's grounding slot); BDD capstone; README polish | Azure OpenAI quota | Not started |
 
 By the end of M3 there's a demoable local CLI that fetches real postings and writes normalized JSON, before any cloud dependency exists.
 
