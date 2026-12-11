@@ -2,7 +2,7 @@
 
 What each part of freshrubric is, why it's shaped this way, and how the pieces fit. [ADR-0001](adr/0001-reality-grounding-layer.md) and [ADR-0002](adr/0002-drift-detection-agent-swarm.md) are the authoritative decision records; this doc is the guided tour.
 
-> **Status:** design only. Nothing below is built yet. See the [roadmap](roadmap.md).
+> **Status:** mostly design. Of everything below, only the normalize step in section 2 is built (M1). See the [roadmap](roadmap.md).
 
 ## 1. Where this sits
 

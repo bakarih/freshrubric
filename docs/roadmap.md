@@ -2,14 +2,14 @@
 
 Milestones are sequenced so work is never blocked waiting on Azure: The build work in M0–M3 needs no Azure account. Azure OpenAI no longer needs an access request for standard use, but it does need model quota in the chosen region, and a new subscription may have to request it. M0–M3 cover that lead time.
 
-**Current status: M0 in progress.** Coding style, linting, tooling, CI and the Functions hosting plan are decided ([ADR-0003](adr/0003-python-toolchain-and-conventions.md), [ADR-0004](adr/0004-flex-consumption-hosting.md)), and the scaffolding, CI workflow, Dependabot config and agent rules are in the repo. Remaining for M0: confirm Azure OpenAI quota. No application code yet.
+**Current status: M1 is done; one M0 item is still open.** The common `JobPosting` model and the Greenhouse, Lever and Ashby normalizers are in the repo, tested offline with a 100% coverage gate ([ADR-0005](adr/0005-posting-model-and-test-policy.md)). Nothing fetches from a job board yet (M2), and nothing is deployed. Still open from M0: confirming Azure OpenAI quota, which M6 needs.
 
 ## Base pipeline (ADR-0001)
 
 | Milestone | What | Needs | Status |
 |---|---|---|---|
 | M0 | Repo, license, CI skeleton; decide coding style and linting in planning; confirm Azure OpenAI quota | Nothing, except an Azure subscription for the quota check | In progress: conventions, hosting, scaffolding, CI and agent rules in place; Azure OpenAI quota check pending |
-| M1 | `JobPosting` schema + normalizers (TDD, fixtures); decisions in [ADR-0005](adr/0005-posting-model-and-test-policy.md) | Nothing | In progress |
+| M1 | `JobPosting` schema + normalizers (TDD, fixtures); decisions in [ADR-0005](adr/0005-posting-model-and-test-policy.md) | Nothing | Done (2026-12-11) |
 | M2 | HTTP client layer: real Greenhouse, Lever, Ashby calls | Nothing | Not started |
 | M3 | Local pipeline + Azurite (Blob emulator) | Nothing | Not started |
 | M4 | Azure foundation via Bicep (Storage, AI Search, App Insights) | Azure subscription | Not started |
