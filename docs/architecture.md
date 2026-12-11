@@ -48,6 +48,7 @@ flowchart TD
         RET --> CHAIN["LangChain: assemble<br/>grounded prompt"]
         CHAIN --> AOAI["Azure OpenAI<br/>completion"]
         AOAI --> OUT["Grounded output<br/>+ citations to real postings"]
+        RET -->|"retrieve-only<br/>(ADR-0005e)"| ROUT["Postings with ids<br/>for a caller's own prompts"]
     end
 
     style ING fill:#2d5f7c,color:#fff
@@ -61,6 +62,7 @@ flowchart TD
 - **Normalize at the edge:** each source maps to one schema, so a fourth job board only touches ingestion.
 - **Culture context, not just requirements:** primarily the "About [Company]" section in postings; secondarily a guardrailed fetch of the company's own careers page (ADR-0001h).
 - **Citations in the output:** they're what make "grounded" verifiable instead of a claim.
+- **A retrieve-only path:** a caller that keeps its own prompts, such as SpectrumHire, can ask for the postings alone, each with a stable id to cite (ADR-0005e).
 
 ADR-0002 adds a second flow alongside this one: a drift-detection agent swarm that watches the same index over time and proposes generator updates for human review.
 
