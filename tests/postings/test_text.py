@@ -1,6 +1,6 @@
 import pytest
 
-from freshrubric.postings.text import html_to_text
+from freshrubric.postings.text import html_to_text, tidy_text
 
 
 def test_paragraphs_become_separate_lines() -> None:
@@ -50,3 +50,19 @@ def test_plain_text_passes_through() -> None:
 def test_newlines_in_the_markup_are_spaces() -> None:
     html = "<ul>\n<li>Build\n jobs</li>\n<li>Ship</li>\n</ul>\n<p>Two\nlines</p>"
     assert html_to_text(html) == "- Build jobs\n- Ship\n\nTwo lines"
+
+
+def test_tidy_text_cleans_a_plain_text_field() -> None:
+    nbsp = "\N{NO-BREAK SPACE}"
+    raw = (
+        f"  Charting Every Harbor\n{nbsp}\nWe map{nbsp} routes. \n\n\n\nSecond part.\n"
+    )
+    assert tidy_text(raw) == "Charting Every Harbor\n\nWe map routes.\n\nSecond part."
+
+
+def test_tidy_text_keeps_single_line_breaks() -> None:
+    assert tidy_text("One\nTwo") == "One\nTwo"
+
+
+def test_tidy_text_of_blank_input_is_empty() -> None:
+    assert tidy_text(" \n\N{NO-BREAK SPACE}\n ") == ""

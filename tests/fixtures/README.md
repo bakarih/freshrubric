@@ -7,5 +7,6 @@ Each board's fixtures were built from real responses recorded on 2026-12-10. The
 | Board | Endpoint the shape comes from | Quirks kept |
 |---|---|---|
 | [Greenhouse](greenhouse/) | `GET boards-api.greenhouse.io/v1/boards/{token}/jobs?content=true` | `content` is HTML-escaped once after JSON decoding; timestamps carry a US-Eastern offset; `offices` is a list, and an office's `location` can be null; `metadata`, `requisition_id` and `education` can be null or missing |
+| [Lever](lever/) | `GET api.lever.co/v0/postings/{site}?mode=json` | The top level is a bare array; no company name; `createdAt` is epoch milliseconds; plain-text fields use non-breaking-space lines as paragraph breaks; `salaryRange` and `categories.commitment`/`department` are absent on some postings; `workplaceType` can be `unspecified`; `allLocations` can repeat `location` |
 
 When a board's real shape changes, re-record it, update the fixture's structure, and keep the text synthetic.

@@ -1,13 +1,30 @@
 """Helpers shared by every board's normalizer."""
 
+import re
 from collections.abc import Callable, Iterable
 from typing import Final
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from freshrubric.postings import JobPosting, NormalizeResult, SkippedPosting
+from freshrubric.postings import (
+    EmploymentType,
+    JobPosting,
+    NormalizeResult,
+    SkippedPosting,
+)
 
 _MAX_ERRORS_IN_REASON: Final = 3
+_NOT_LETTERS = re.compile(r"[^a-z]")
+# Checked in order: "Full-time Intern" is an internship, not a full-time role.
+_EMPLOYMENT_KEYWORDS: Final[tuple[tuple[str, EmploymentType], ...]] = (
+    ("intern", "internship"),
+    ("parttime", "part_time"),
+    ("fulltime", "full_time"),
+    ("contract", "contract"),
+    ("temporary", "temporary"),
+    ("fixedterm", "temporary"),
+    ("seasonal", "temporary"),
+)
 
 
 class WireModel(BaseModel):
@@ -66,4 +83,25 @@ def describe(error: ValidationError) -> str:
 def _source_id(item: object) -> str | None:
     if isinstance(item, dict) and item.get("id") is not None:
         return str(item["id"])
+    return None
+
+
+def employment_type_from(raw: str | None) -> EmploymentType | None:
+    """Map a board's free-text employment type to ``EmploymentType``.
+
+    Matching ignores case, spaces and punctuation, so ``Full-time``,
+    ``FullTime`` and ``Regular Full Time (Salary)`` all map to ``full_time``.
+
+    Args:
+        raw: The board's employment type or commitment text.
+
+    Returns:
+        The matching type, or ``None`` when nothing matches, rather than a guess.
+    """
+    if raw is None:
+        return None
+    letters = _NOT_LETTERS.sub("", raw.lower())
+    for keyword, employment_type in _EMPLOYMENT_KEYWORDS:
+        if keyword in letters:
+            return employment_type
     return None

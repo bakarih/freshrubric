@@ -70,6 +70,22 @@ class _TextCollector(HTMLParser):
             self.parts.append(_SOURCE_WHITESPACE.sub(" ", data))
 
 
+def tidy_text(text: str) -> str:
+    """Tidy plain text from a board or from converted HTML.
+
+    Runs of spaces (non-breaking ones included) collapse to one, each line is
+    stripped, and runs of blank lines collapse to a single blank line.
+
+    Args:
+        text: The plain text to tidy.
+
+    Returns:
+        The tidied text, with no leading or trailing whitespace.
+    """
+    lines = (_INLINE_SPACE.sub(" ", line).strip() for line in text.split("\n"))
+    return _BLANK_RUNS.sub("\n\n", "\n".join(lines)).strip()
+
+
 def html_to_text(html: str) -> str:
     """Convert posting HTML to plain text.
 
@@ -87,8 +103,4 @@ def html_to_text(html: str) -> str:
     collector = _TextCollector()
     collector.feed(html)
     collector.close()
-    lines = (
-        _INLINE_SPACE.sub(" ", line).strip()
-        for line in "".join(collector.parts).split("\n")
-    )
-    return _BLANK_RUNS.sub("\n\n", "\n".join(lines)).strip()
+    return tidy_text("".join(collector.parts))
