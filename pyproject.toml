@@ -7,7 +7,9 @@ license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Bakari Holmes" }]
 requires-python = "==3.13.*"
-dependencies = []
+dependencies = [
+    "pydantic>=2.14.4",
+]
 
 [dependency-groups]
 dev = [
@@ -15,6 +17,7 @@ dev = [
     "pre-commit>=4.7.0",
     "pre-commit-hooks>=6.0.0",
     "pytest>=9.1.1",
+    "pytest-cov>=7.1.0",
     "ruff>=0.17.1",
 ]
 
@@ -53,8 +56,25 @@ ban-relative-imports = "all"
 [tool.mypy]
 strict = true
 files = ["src", "tests"]
+plugins = ["pydantic.mypy"]
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = ["--import-mode=importlib", "--strict-markers", "--strict-config", "-ra"]
 xfail_strict = true
+
+# ADR-0005c: 100% line and branch coverage of src/, enforced in CI.
+# The only escape hatch is "# pragma: no cover" with the reason on the same line.
+[tool.coverage.run]
+branch = true
+source = ["freshrubric"]
+
+[tool.coverage.report]
+fail_under = 100
+show_missing = true
+skip_covered = true

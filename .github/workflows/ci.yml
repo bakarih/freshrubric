@@ -40,4 +40,4 @@ jobs:
         run: uv run --frozen mypy
 
       - name: Test
-        run: uv run --frozen pytest
+        run: uv run --frozen pytest --cov
