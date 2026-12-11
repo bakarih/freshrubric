@@ -11,5 +11,6 @@ paths:
 - **BDD stays thin.** pytest-bdd is capped at 3–4 feature files. A 5th is a signal it belongs in plain pytest.
 - **Coverage is gated at 100% line and branch for `src/`** (ADR-0005c). CI runs `pytest --cov` and fails below 100%. Cover a branch with a test; use `# pragma: no cover` only for genuinely unreachable or defensive code, with the reason on the same line.
 - **Fixtures keep real structure, never real text** (ADR-0005d). Invent every company name, title, description, URL and id.
+- **Test directories are packages.** Each has an empty `__init__.py`, so two boards can each have a `test_normalize.py` without mypy seeing a duplicate module. Add one when you add a test directory.
 - **Tests are typed too** (`-> None`, typed fixtures); `assert` is allowed here (ADR-0003c).
 - Run `uv run pytest --cov`.

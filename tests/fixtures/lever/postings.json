@@ -1,0 +1,85 @@
+[
+  {
+    "additionalPlain": "Harborlight welcomes applicants with a current right to work in Ireland.\n",
+    "additional": "<div>Harborlight welcomes applicants with a current right to work in Ireland.</div>",
+    "categories": {
+      "commitment": "Full-time",
+      "location": "Dublin, Ireland",
+      "team": "Data Platform",
+      "allLocations": ["Dublin, Ireland"]
+    },
+    "createdAt": 1786469891368,
+    "descriptionPlain": "Charting Every Harbor\n \nHarborlight maps shipping routes for small ports.\n \nThe Role\n \nYou will own our ingestion services.\n",
+    "description": "<div><strong><span style=\"font-size: 18px;\">Charting Every Harbor</span></strong></div>\n<div>&nbsp;</div>\n<div>Harborlight maps shipping routes for small ports.</div>\n<div>&nbsp;</div>\n<div><strong>The Role</strong></div>\n<div>&nbsp;</div>\n<div>You will own our ingestion services.</div>",
+    "descriptionBody": "<div><strong>The Role</strong></div>\n<div>&nbsp;</div>\n<div>You will own our ingestion services.</div>",
+    "descriptionBodyPlain": "The Role\n \nYou will own our ingestion services.\n",
+    "id": "0b5d6f4e-1a2b-4c3d-8e9f-a0b1c2d3e4f5",
+    "lists": [
+      {
+        "text": "What you'll need",
+        "content": "\n<li>Three years of Python</li>\n<li>Comfort with on-call</li>\n"
+      }
+    ],
+    "opening": "<div><strong><span style=\"font-size: 18px;\">Charting Every Harbor</span></strong></div>\n<div>&nbsp;</div>\n<div>Harborlight maps shipping routes for small ports.</div>",
+    "openingPlain": "Charting Every Harbor\n \nHarborlight maps shipping routes for small ports.\n",
+    "text": "Data Platform Engineer",
+    "country": "IE",
+    "workplaceType": "hybrid",
+    "hostedUrl": "https://jobs.lever.co/harborlight/0b5d6f4e-1a2b-4c3d-8e9f-a0b1c2d3e4f5",
+    "applyUrl": "https://jobs.lever.co/harborlight/0b5d6f4e-1a2b-4c3d-8e9f-a0b1c2d3e4f5/apply"
+  },
+  {
+    "additionalPlain": "",
+    "additional": "",
+    "categories": {
+      "commitment": "Regular Full Time (Salary)",
+      "department": "Customer Success",
+      "location": "Atlanta, Georgia",
+      "team": "Customer Success Team",
+      "allLocations": ["Atlanta, Georgia"]
+    },
+    "createdAt": 1788199939703,
+    "descriptionPlain": "Help harbor masters get value from Harborlight.\n",
+    "description": "<div>Help harbor masters get value from Harborlight.</div>",
+    "descriptionBody": "<div>Help harbor masters get value from Harborlight.</div>",
+    "descriptionBodyPlain": "Help harbor masters get value from Harborlight.\n",
+    "id": "1c6e7a5f-2b3c-4d4e-9f0a-b1c2d3e4f5a6",
+    "lists": [],
+    "opening": "",
+    "openingPlain": "",
+    "text": "Customer Success Manager",
+    "country": "US",
+    "workplaceType": "onsite",
+    "hostedUrl": "https://jobs.lever.co/harborlight/1c6e7a5f-2b3c-4d4e-9f0a-b1c2d3e4f5a6",
+    "applyUrl": "https://jobs.lever.co/harborlight/1c6e7a5f-2b3c-4d4e-9f0a-b1c2d3e4f5a6/apply",
+    "salaryRange": {
+      "min": 85000,
+      "max": 175000,
+      "currency": "USD",
+      "interval": "per-year-salary"
+    }
+  },
+  {
+    "additionalPlain": "",
+    "additional": "",
+    "categories": {
+      "location": "Cork, Ireland",
+      "team": "Research",
+      "allLocations": ["Cork, Ireland", "Galway, Ireland", "Cork, Ireland"]
+    },
+    "createdAt": 1780000000000,
+    "descriptionPlain": "Spend a summer on tide models.\n",
+    "description": "<div>Spend a summer on tide models.</div>",
+    "descriptionBody": "<div>Spend a summer on tide models.</div>",
+    "descriptionBodyPlain": "Spend a summer on tide models.\n",
+    "id": "2d7f8b6a-3c4d-4e5f-a0b1-c2d3e4f5a6b7",
+    "lists": [],
+    "opening": "",
+    "openingPlain": "",
+    "text": "Research Intern",
+    "country": "IE",
+    "workplaceType": "unspecified",
+    "hostedUrl": "https://jobs.lever.co/harborlight/2d7f8b6a-3c4d-4e5f-a0b1-c2d3e4f5a6b7",
+    "applyUrl": "https://jobs.lever.co/harborlight/2d7f8b6a-3c4d-4e5f-a0b1-c2d3e4f5a6b7/apply"
+  }
+]
