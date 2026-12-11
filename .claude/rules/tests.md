@@ -9,5 +9,7 @@ paths:
 - **The unit suite never touches the network or Azure.** Use mocks, fixtures, Azurite, and in-memory fakes behind thin interfaces. It gates every PR.
 - **Live tests are split by cost.** From M2, the three real job board fetches run on every PR (ADR-0003f). Anything touching real Azure resources (Blob, AI Search, Azure OpenAI) runs nightly only, because it costs money and needs secrets.
 - **BDD stays thin.** pytest-bdd is capped at 3–4 feature files. A 5th is a signal it belongs in plain pytest.
+- **Coverage is gated at 100% line and branch for `src/`** (ADR-0005c). CI runs `pytest --cov` and fails below 100%. Cover a branch with a test; use `# pragma: no cover` only for genuinely unreachable or defensive code, with the reason on the same line.
+- **Fixtures keep real structure, never real text** (ADR-0005d). Invent every company name, title, description, URL and id.
 - **Tests are typed too** (`-> None`, typed fixtures); `assert` is allowed here (ADR-0003c).
-- Run `uv run pytest`.
+- Run `uv run pytest --cov`.
