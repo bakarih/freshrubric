@@ -27,6 +27,10 @@ _EMPLOYMENT_KEYWORDS: Final[tuple[tuple[str, EmploymentType], ...]] = (
 )
 
 
+class PostingSkippedError(Exception):
+    """Raised by a normalizer to leave out a well-formed posting, with the reason."""
+
+
 class WireModel(BaseModel):
     """Base for models of a board's raw payload.
 
@@ -47,7 +51,8 @@ def normalize_each(
     Args:
         items: The board's raw postings, one per item.
         build: Turns one raw item into a ``JobPosting``, raising
-            ``ValidationError`` when it can't.
+            ``ValidationError`` when it can't, or ``PostingSkippedError`` to
+            leave a well-formed posting out on purpose.
 
     Returns:
         The postings that built cleanly and the ones that were skipped.
@@ -60,6 +65,10 @@ def normalize_each(
         except ValidationError as error:
             skipped.append(
                 SkippedPosting(source_id=_source_id(item), reason=describe(error))
+            )
+        except PostingSkippedError as error:
+            skipped.append(
+                SkippedPosting(source_id=_source_id(item), reason=str(error))
             )
     return NormalizeResult(postings=tuple(postings), skipped=tuple(skipped))
 

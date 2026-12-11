@@ -1,7 +1,11 @@
 import pytest
 
-from freshrubric.postings import EmploymentType
-from freshrubric.sources.common import employment_type_from
+from freshrubric.postings import EmploymentType, JobPosting
+from freshrubric.sources.common import (
+    PostingSkippedError,
+    employment_type_from,
+    normalize_each,
+)
 
 
 @pytest.mark.parametrize(
@@ -29,3 +33,15 @@ def test_known_employment_types_map(raw: str, expected: EmploymentType) -> None:
 @pytest.mark.parametrize("raw", [None, "", "Remote", "Scholarship", "Template work"])
 def test_unknown_employment_types_stay_empty(raw: str | None) -> None:
     assert employment_type_from(raw) is None
+
+
+def test_normalize_each_reports_a_deliberate_skip() -> None:
+    def build(item: object) -> JobPosting:
+        raise PostingSkippedError("not wanted")
+
+    result = normalize_each([{"id": 7}, "x"], build)
+    assert result.postings == ()
+    assert [(s.source_id, s.reason) for s in result.skipped] == [
+        ("7", "not wanted"),
+        (None, "not wanted"),
+    ]
