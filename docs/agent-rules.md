@@ -25,13 +25,14 @@ Load behavior below is quoted or paraphrased from the Claude Code docs as of 202
 | Rule | Loads when Claude touches | Source of truth |
 |---|---|---|
 | [`python-source.md`](../.claude/rules/python-source.md) | `src/**/*.py` | ADR-0003b, ADR-0001a, ADR-0001h |
-| [`tests.md`](../.claude/rules/tests.md) | `tests/**` | ADR-0001e, ADR-0003c |
+| [`tests.md`](../.claude/rules/tests.md) | `tests/**` | ADR-0001e, ADR-0003c, ADR-0005c/d |
 | [`dependencies.md`](../.claude/rules/dependencies.md) | `pyproject.toml`, `uv.lock` | ADR-0003e, ADR-0004, AGENTS.md |
 | [`ci.md`](../.claude/rules/ci.md) | `.github/**` | ADR-0003f |
 | [`adrs.md`](../.claude/rules/adrs.md) | `docs/adr/**` | AGENTS.md, ADR index |
 | [`bicep.md`](../.claude/rules/bicep.md) | `**/*.bicep`, `**/*.bicepparam` | ADR-0001g, ADR-0004 |
+| [`sources.md`](../.claude/rules/sources.md) | `src/freshrubric/sources/**`, `tests/sources/**`, `tests/fixtures/**` | ADR-0005, ADR-0001a |
 
-Rules for individual data sources (normalizers, HTTP clients, the careers-page fetcher) come once M1/M2 name their subpackages. A rule can't point at a path that hasn't been decided.
+`sources.md` covers every job board's normalizer and, from M2, its HTTP client. The careers-page fetcher gets its own rule once M5 names its subpackage. A rule can't point at a path that hasn't been decided.
 
 ## How it loads
 

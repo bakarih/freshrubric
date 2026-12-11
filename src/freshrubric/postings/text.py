@@ -29,6 +29,7 @@ _BLOCK_TAGS = frozenset(
 _PARAGRAPH_TAGS = frozenset({"h1", "h2", "h3", "h4", "h5", "h6", "p"})
 _SKIPPED_TAGS = frozenset({"script", "style"})
 _INLINE_SPACE = re.compile(r"[^\S\n]+")
+_SOURCE_WHITESPACE = re.compile(r"\s+")
 _BLANK_RUNS = re.compile(r"\n{3,}")
 
 
@@ -65,7 +66,8 @@ class _TextCollector(HTMLParser):
     @override
     def handle_data(self, data: str) -> None:
         if not self._skip_depth:
-            self.parts.append(data)
+            # Newlines in the markup are just whitespace in HTML.
+            self.parts.append(_SOURCE_WHITESPACE.sub(" ", data))
 
 
 def html_to_text(html: str) -> str:
