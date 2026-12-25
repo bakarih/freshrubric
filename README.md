@@ -8,11 +8,13 @@ freshrubric fixes that. It ingests live job postings and company culture context
 
 ## Status
 
-**Early build. The first of the base pipeline's milestones is done, and nothing is deployed yet.**
+**Early build. freshrubric can fetch real job postings and turn them into one common format. Nothing is deployed yet.**
 
-- **Built (Milestone 1):** one common `JobPosting` model, and normalizers that turn Greenhouse, Lever and Ashby job board responses into it. They're tested offline against fixtures, with 100% line and branch coverage enforced in CI.
-- **Not built yet:** fetching from the job boards (Milestone 2), storage, indexing, retrieval, generation, and everything on Azure. Apart from the normalize step, "How it will work" below is still the design.
-- **Decided:** architecture and scope ([ADR-0001](docs/adr/0001-reality-grounding-layer.md), [ADR-0002](docs/adr/0002-drift-detection-agent-swarm.md)), toolchain and CI ([ADR-0003](docs/adr/0003-python-toolchain-and-conventions.md)), hosting ([ADR-0004](docs/adr/0004-flex-consumption-hosting.md)), and the posting model and test policy ([ADR-0005](docs/adr/0005-posting-model-and-test-policy.md)).
+- **Built (Milestone 1):** one common `JobPosting` model, and normalizers that turn Greenhouse, Lever and Ashby job board responses into it.
+- **Built (Milestone 2):** clients that fetch from those three job boards, with retries and a clear User-Agent, for a short [list of companies](src/freshrubric/seeds.toml).
+- **Tested:** offline against fixtures, with 100% line and branch coverage enforced in CI. A second CI job fetches one real board per provider on every PR and fails if a board's response has changed.
+- **Not built yet:** a command to run it (Milestone 3), the schedule, storage, indexing, retrieval, generation, and everything on Azure. Apart from fetching and normalizing, "How it will work" below is still the design.
+- **Decided:** architecture and scope ([ADR-0001](docs/adr/0001-reality-grounding-layer.md), [ADR-0002](docs/adr/0002-drift-detection-agent-swarm.md)), toolchain and CI ([ADR-0003](docs/adr/0003-python-toolchain-and-conventions.md)), hosting ([ADR-0004](docs/adr/0004-flex-consumption-hosting.md)), the posting model and test policy ([ADR-0005](docs/adr/0005-posting-model-and-test-policy.md)), and fetching ([ADR-0006](docs/adr/0006-http-client-and-live-fetch.md)).
 - See the [roadmap](docs/roadmap.md) for what's next. This README is updated as each milestone lands. If it says something is built, it is in this repo.
 
 ## How it will work
