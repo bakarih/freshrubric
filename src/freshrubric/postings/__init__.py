@@ -9,6 +9,7 @@ from freshrubric.postings.model import (
     JobPosting,
     NormalizeResult,
     SkippedPosting,
+    UtcDatetime,
     WorkplaceType,
     posting_id,
 )
@@ -22,6 +23,7 @@ __all__ = [
     "JobPosting",
     "NormalizeResult",
     "SkippedPosting",
+    "UtcDatetime",
     "WorkplaceType",
     "posting_id",
 ]

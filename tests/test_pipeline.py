@@ -1,0 +1,307 @@
+import copy
+import gzip
+import json
+from collections.abc import Mapping
+from datetime import UTC, datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+
+import httpx
+import pytest
+
+from freshrubric.pipeline import BoardReport, run
+from freshrubric.seeds import Seed
+from freshrubric.sources.http import build_client
+from freshrubric.storage import StorageError
+
+FIXTURE = Path(__file__).parent / "fixtures/ashby/job_board.json"
+JOB = json.loads(FIXTURE.read_text())["jobs"][2]
+ACME = Seed(board="ashby", board_token="acme", company="Acme")  # noqa: S106
+BRAVO = Seed(board="ashby", board_token="bravo", company="Bravo")  # noqa: S106
+START = datetime(2026, 12, 25, 15, 0, tzinfo=UTC)
+STATE = "state/ashby/acme.json"
+
+
+def job(source_id: str | None, **changes: object) -> dict[str, Any]:
+    return {**copy.deepcopy(JOB), "id": source_id, **changes}
+
+
+def path_of(source_id: str) -> str:
+    return f"postings/ashby/acme/{source_id}.json"
+
+
+class MemoryStore:
+    """A store that remembers each write and can fail partway through a run."""
+
+    def __init__(self) -> None:
+        self.files: dict[str, bytes] = {}
+        self.metadata: dict[str, dict[str, str]] = {}
+        self.writes: list[str] = []
+        self.writes_left: int | None = None
+
+    def read(self, path: str) -> bytes | None:
+        return self.files.get(path)
+
+    def write(
+        self, path: str, data: bytes, *, metadata: Mapping[str, str] | None = None
+    ) -> None:
+        if self.writes_left is not None:
+            if self.writes_left == 0:
+                raise StorageError("disk full")
+            self.writes_left -= 1
+        self.writes.append(path)
+        self.files[path] = data
+        self.metadata[path] = dict(metadata or {})
+
+    def document(self, path: str) -> dict[str, Any]:
+        document = json.loads(self.files[path])
+        assert isinstance(document, dict)
+        return document
+
+
+class World:
+    """Job boards that can change between runs, one store, and a clock."""
+
+    def __init__(self) -> None:
+        self.boards: dict[str, object] = {}
+        self.store = MemoryStore()
+        self.now = START
+
+    def respond(self, request: httpx.Request) -> httpx.Response:
+        token = request.url.path.rsplit("/", 1)[-1]
+        if token not in self.boards:
+            return httpx.Response(404)
+        return httpx.Response(200, json=self.boards[token])
+
+    def run(self, *jobs: object, seeds: tuple[Seed, ...] = (ACME,)) -> BoardReport:
+        """Put these jobs on Acme's board, run an hour later, and return its report."""
+        self.boards["acme"] = {"jobs": list(jobs)}
+        return self.run_as_is(seeds)[0]
+
+    def run_as_is(self, seeds: tuple[Seed, ...] = (ACME,)) -> tuple[BoardReport, ...]:
+        self.now += timedelta(hours=1)
+        self.store.writes.clear()
+        with build_client(httpx.MockTransport(self.respond)) as client:
+            return run(seeds, client, self.store, now=lambda: self.now)
+
+
+@pytest.fixture
+def world() -> World:
+    return World()
+
+
+def counts(report: BoardReport) -> dict[str, int]:
+    names = ("new", "changed", "unchanged", "closed", "reopened", "skipped")
+    return {name: n for name in names if (n := getattr(report, name))}
+
+
+# Saving
+
+
+def test_a_first_run_saves_raw_postings_and_state(world: World) -> None:
+    report = world.run(job("1"), job("2"))
+
+    assert report.seed == ACME
+    assert not report.failed
+    assert counts(report) == {"new": 2}
+    assert world.store.writes == [
+        "raw/ashby/acme/20261225T160000Z.json.gz",
+        path_of("1"),
+        path_of("2"),
+        STATE,
+    ]
+    saved = world.store.document(path_of("1"))
+    assert saved["id"] == "ashby:acme:1"
+    assert saved["title"] == "Account Executive"
+    assert saved["retrieved_at"] == "2026-12-25T16:00:00Z"
+    assert saved["closed_at"] is None
+    assert world.store.metadata[path_of("1")] == {"closed": "false"}
+
+
+def test_the_raw_file_is_the_whole_response(world: World) -> None:
+    world.run(job("1", brandNewKey="caf\u00e9 \U0001f680"))
+    raw = world.store.files["raw/ashby/acme/20261225T160000Z.json.gz"]
+    assert json.loads(gzip.decompress(raw)) == world.boards["acme"]
+
+
+def test_every_run_keeps_its_own_raw_file(world: World) -> None:
+    world.run(job("1"))
+    world.run(job("1"))
+    assert [p for p in world.store.files if p.startswith("raw/")] == [
+        "raw/ashby/acme/20261225T160000Z.json.gz",
+        "raw/ashby/acme/20261225T170000Z.json.gz",
+    ]
+
+
+def test_an_unchanged_posting_is_not_rewritten(world: World) -> None:
+    world.run(job("1"))
+    report = world.run(job("1"))
+    assert counts(report) == {"unchanged": 1}
+    assert path_of("1") not in world.store.writes
+    saved = world.store.document(path_of("1"))
+    assert saved["retrieved_at"] == "2026-12-25T16:00:00Z"
+    assert world.store.document(STATE)["last_fetched_at"] == "2026-12-25T17:00:00Z"
+
+
+def test_a_changed_posting_is_rewritten(world: World) -> None:
+    world.run(job("1"), job("2"))
+    report = world.run(job("1", title="Senior Account Executive"), job("2"))
+    assert counts(report) == {"changed": 1, "unchanged": 1}
+    assert path_of("2") not in world.store.writes
+    saved = world.store.document(path_of("1"))
+    assert saved["title"] == "Senior Account Executive"
+    assert saved["retrieved_at"] == "2026-12-25T17:00:00Z"
+
+
+def test_a_source_id_cannot_leave_its_folder(world: World) -> None:
+    world.run(job("../../x/1"))
+    assert path_of("..%2F..%2Fx%2F1") in world.store.files
+
+
+def test_file_names_and_times_are_utc_whatever_the_clock_says(world: World) -> None:
+    world.now = world.now.astimezone(timezone(timedelta(hours=-5)))
+    world.run(job("1"))
+    assert world.store.writes[0] == "raw/ashby/acme/20261225T160000Z.json.gz"
+    saved = world.store.document(path_of("1"))
+    assert saved["retrieved_at"] == "2026-12-25T16:00:00Z"
+
+
+# Closing and reopening
+
+
+def test_a_job_that_disappears_is_closed_but_kept(world: World) -> None:
+    world.run(job("1"), job("2"))
+    before = world.store.document(path_of("1"))
+    report = world.run(job("2"))
+
+    assert counts(report) == {"closed": 1, "unchanged": 1}
+    closed = world.store.document(path_of("1"))
+    assert closed == before | {"closed_at": "2026-12-25T17:00:00Z"}
+    assert world.store.metadata[path_of("1")] == {"closed": "true"}
+    assert world.store.writes[-1] == STATE
+
+
+def test_a_closed_job_is_closed_only_once(world: World) -> None:
+    world.run(job("1"), job("2"))
+    world.run(job("2"))
+    report = world.run(job("2"))
+    assert counts(report) == {"unchanged": 1}
+    assert world.store.document(path_of("1"))["closed_at"] == "2026-12-25T17:00:00Z"
+
+
+def test_a_job_that_comes_back_is_reopened(world: World) -> None:
+    world.run(job("1"), job("2"))
+    world.run(job("2"))
+    report = world.run(job("1"), job("2"))
+
+    assert counts(report) == {"reopened": 1, "unchanged": 1}
+    assert world.store.document(path_of("1"))["closed_at"] is None
+    assert world.store.metadata[path_of("1")] == {"closed": "false"}
+    assert counts(world.run(job("1"), job("2"))) == {"unchanged": 2}
+
+
+def test_a_job_that_becomes_unlisted_is_closed(world: World) -> None:
+    world.run(job("1"), job("2"))
+    report = world.run(job("1", isListed=False), job("2"))
+    assert counts(report) == {"closed": 1, "unchanged": 1, "skipped": 1}
+
+
+def test_a_job_that_cannot_be_read_is_not_closed(world: World) -> None:
+    world.run(job("1"), job("2"), job("3"))
+    report = world.run(job("1", jobUrl="not a url"), job("2"))
+    assert counts(report) == {"closed": 1, "unchanged": 1, "skipped": 1}
+    assert world.store.document(path_of("1"))["closed_at"] is None
+    assert world.store.document(path_of("3"))["closed_at"] is not None
+
+
+def test_nothing_is_closed_when_an_unreadable_job_has_no_id(world: World) -> None:
+    world.run(job("1"), job("2"))
+    report = world.run(job(None), job("2"))
+    assert counts(report) == {"unchanged": 1, "skipped": 1}
+    assert world.store.document(path_of("1"))["closed_at"] is None
+
+
+# Failures
+
+
+def assert_failed_and_untouched(world: World, report: BoardReport, error: str) -> None:
+    assert report.failed
+    assert error in (report.error or "")
+    assert counts(report) == {}
+    assert [p for p in world.store.writes if not p.startswith("raw/")] == []
+
+
+def test_a_board_that_suddenly_empties_fails(world: World) -> None:
+    world.run(job("1"))
+    assert_failed_and_untouched(world, world.run(), "no readable postings")
+
+
+def test_a_board_where_every_job_is_unreadable_fails(world: World) -> None:
+    report = world.run(job("1", jobUrl="not a url"), job("2", title=None))
+    assert_failed_and_untouched(world, report, "jobUrl")
+
+
+def test_a_board_that_was_always_empty_is_fine(world: World) -> None:
+    report = world.run()
+    assert not report.failed
+    assert counts(report) == {}
+
+
+def test_a_failed_fetch_touches_nothing(world: World) -> None:
+    world.run(job("1"))
+    del world.boards["acme"]
+    (report,) = world.run_as_is()
+    assert_failed_and_untouched(world, report, "404")
+    assert world.store.writes == []
+
+
+def test_an_unreadable_response_is_kept_but_changes_nothing(world: World) -> None:
+    world.run(job("1"))
+    world.boards["acme"] = {"postings": []}
+    (report,) = world.run_as_is()
+    assert_failed_and_untouched(world, report, "jobs: Field required")
+    assert world.store.writes == ["raw/ashby/acme/20261225T170000Z.json.gz"]
+
+
+def test_one_failed_board_does_not_stop_the_next(world: World) -> None:
+    world.boards["bravo"] = {"jobs": [job("9")]}
+    acme, bravo = world.run_as_is((ACME, BRAVO))
+    assert acme.failed
+    assert counts(bravo) == {"new": 1}
+    assert "postings/ashby/bravo/9.json" in world.store.files
+
+
+@pytest.mark.parametrize("bad", [b"{", b"[]", b'{"postings": 1}'])
+def test_an_unreadable_state_file_stops_the_run(world: World, bad: bytes) -> None:
+    world.store.files[STATE] = bad
+    with pytest.raises(StorageError, match=STATE):
+        world.run(job("1"))
+
+
+def test_a_saved_posting_that_has_gone_missing_stops_the_run(world: World) -> None:
+    world.run(job("1"), job("2"))
+    del world.store.files[path_of("1")]
+    with pytest.raises(StorageError, match=path_of("1")):
+        world.run(job("2"))
+
+
+@pytest.mark.parametrize("writes", range(5))
+def test_an_interrupted_run_is_finished_by_the_next(writes: int) -> None:
+    """Stop at each write in turn; the next run must match a clean one."""
+    interrupted, clean = World(), World()
+    for world in (interrupted, clean):
+        world.run(job("1"), job("2"), job("3"))
+    after = (job("1", title="Changed"), job("2"), job("4"))
+
+    interrupted.store.writes_left = writes
+    with pytest.raises(StorageError, match="disk full"):
+        interrupted.run(*after)
+    interrupted.store.writes_left = None
+    interrupted.run(*after)
+    clean.now = interrupted.now - timedelta(hours=1)
+    clean.run(*after)
+
+    def kept(world: World) -> dict[str, bytes]:
+        return {p: d for p, d in world.store.files.items() if not p.startswith("raw/")}
+
+    assert kept(interrupted) == kept(clean)
