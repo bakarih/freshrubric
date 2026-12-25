@@ -54,6 +54,31 @@ jobs:
       - name: Test
         run: uv run --frozen pytest --cov
 
+      # Pinned by checksum. Dependabot doesn't update it.
+      - name: Install Bicep
+        env:
+          VERSION: v0.50.24
+          SHA256: 34ed5bae619f0f3ed2a131ea8b297a4a7236ca848ff31118a36732b52885a01f
+        run: |
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/bicep" \
+            "https://github.com/Azure/bicep/releases/download/$VERSION/bicep-linux-x64"
+          echo "$SHA256  $RUNNER_TEMP/bicep" | sha256sum --check --quiet
+          chmod +x "$RUNNER_TEMP/bicep"
+
+      # Lints, compiles and checks formatting. Nothing is deployed, and there's no Azure
+      # sign-in (ADR-0008f). The values are placeholders.
+      - name: Check infrastructure
+        env:
+          FRESHRUBRIC_STORAGE_USER_ID: 00000000-0000-0000-0000-000000000000
+          FRESHRUBRIC_ALERT_EMAIL: alerts@example.com
+        run: |
+          bicep="$RUNNER_TEMP/bicep"
+          "$bicep" lint infra/main.bicep
+          "$bicep" build-params infra/main.bicepparam --stdout > /dev/null
+          for file in infra/*.bicep infra/*.bicepparam; do
+            "$bicep" format "$file" --stdout | diff "$file" -
+          done
+
   # Fetches one real board per provider (ADR-0006d). Fails when a board's response
   # has changed. A board that's down only gives a warning.
   live-fetch:
