@@ -68,7 +68,9 @@ def normalize_each(
             )
         except PostingSkippedError as error:
             skipped.append(
-                SkippedPosting(source_id=raw_source_id(item), reason=str(error))
+                SkippedPosting(
+                    source_id=raw_source_id(item), reason=str(error), deliberate=True
+                )
             )
     return NormalizeResult(postings=tuple(postings), skipped=tuple(skipped))
 

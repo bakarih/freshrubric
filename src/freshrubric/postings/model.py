@@ -166,13 +166,16 @@ class SkippedPosting(BaseModel):
 
     Attributes:
         source_id: The board's id for the posting, when it could be read.
-        reason: What was wrong with it.
+        reason: What was wrong with it, or why it was left out.
+        deliberate: Whether a well-formed posting was left out on purpose, such
+            as an unlisted job, rather than being unreadable (ADR-0007b).
     """
 
     model_config = _FROZEN
 
     source_id: str | None
     reason: RequiredText
+    deliberate: bool = False
 
 
 class NormalizeResult(BaseModel):

@@ -217,6 +217,7 @@ def test_unlisted_jobs_are_skipped(payload: dict[str, Any]) -> None:
     assert len(result.postings) == 2
     assert result.skipped[0].source_id == "8f3d41c0-92a3-44b5-a6b7-c8d9e0f1a2b3"
     assert "not listed" in result.skipped[0].reason
+    assert result.skipped[0].deliberate
 
 
 def test_a_bad_job_is_skipped_and_the_rest_kept(payload: dict[str, Any]) -> None:
@@ -225,6 +226,7 @@ def test_a_bad_job_is_skipped_and_the_rest_kept(payload: dict[str, Any]) -> None
     assert len(result.postings) == 2
     assert result.skipped[0].source_id == "3a8e9c7b-4d5e-4f60-b1c2-d3e4f5a6b7c8"
     assert "publishedAt" in result.skipped[0].reason
+    assert not result.skipped[0].deliberate
 
 
 @pytest.mark.parametrize(

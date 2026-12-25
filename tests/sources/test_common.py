@@ -41,7 +41,7 @@ def test_normalize_each_reports_a_deliberate_skip() -> None:
 
     result = normalize_each([{"id": 7}, "x"], build)
     assert result.postings == ()
-    assert [(s.source_id, s.reason) for s in result.skipped] == [
-        ("7", "not wanted"),
-        (None, "not wanted"),
+    assert [(s.source_id, s.reason, s.deliberate) for s in result.skipped] == [
+        ("7", "not wanted", True),
+        (None, "not wanted", True),
     ]
