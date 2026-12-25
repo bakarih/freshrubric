@@ -1,12 +1,19 @@
 import json
+from functools import partial
 from pathlib import Path
+from typing import Any
 
 import pytest
-from azure.storage.blob import ContainerClient
+from azure.core.credentials import AccessToken
+from azure.core.exceptions import ServiceRequestError
+from azure.core.pipeline.transport import HttpRequest
+from azure.identity import CredentialUnavailableError
+from azure.storage.blob import BlobServiceClient, ContainerClient
 
-from freshrubric.storage import BlobStore, StorageError
+from freshrubric.storage import BlobStore, StorageError, blob
 from tests.conftest import AZURITE_FOLDER
 
+ACCOUNT = "https://acme.blob.core.windows.net/"
 PATH = "postings/lever/acme/1.json"
 CI = Path(__file__).parents[2] / ".github/workflows/ci.yml"
 
@@ -71,6 +78,75 @@ def test_a_malformed_connection_string_is_an_error(bad: str) -> None:
     with pytest.raises(StorageError, match="connection string") as caught:
         BlobStore.connect(bad)
     assert "not a connection string" not in str(caught.value)
+
+
+class SignedIn:
+    """Stands in for an Azure sign-in."""
+
+    def get_token(self, *scopes: str, **_: Any) -> AccessToken:
+        assert scopes == ("https://storage.azure.com/.default",)
+        return AccessToken("a-token", 4102444800)
+
+
+class SignedOut:
+    def get_token(self, *_: str, **__: Any) -> AccessToken:
+        raise CredentialUnavailableError(message="Please run 'az login'")
+
+
+class Unreachable:
+    """A network that's down. Records requests and waits, without waiting."""
+
+    def __init__(self) -> None:
+        self.requests: list[HttpRequest] = []
+        self.waits: list[float] = []
+
+    def send(self, request: HttpRequest, **_: Any) -> Any:
+        self.requests.append(request)
+        raise ServiceRequestError("no route to host")
+
+
+@pytest.fixture
+def unreachable(monkeypatch: pytest.MonkeyPatch) -> Unreachable:
+    transport = Unreachable()
+    client = partial(BlobServiceClient, transport=transport)
+    monkeypatch.setattr(blob, "BlobServiceClient", client)
+    monkeypatch.setattr("time.sleep", transport.waits.append)
+    return transport
+
+
+def test_signing_in_sends_a_token_and_no_key(unreachable: Unreachable) -> None:
+    with pytest.raises(StorageError, match="no route to host") as caught:
+        BlobStore.sign_in(ACCOUNT, SignedIn())
+    request = unreachable.requests[0]
+    assert request.url.startswith(f"{ACCOUNT}freshrubric?")
+    assert request.headers["Authorization"] == "Bearer a-token"
+    assert "a-token" not in str(caught.value)
+
+
+def test_unreachable_storage_is_retried_for_about_15_seconds(
+    unreachable: Unreachable,
+) -> None:
+    with pytest.raises(StorageError):
+        BlobStore.sign_in(ACCOUNT, SignedIn())
+    assert len(unreachable.waits) == 3
+    assert 10 < sum(unreachable.waits) < 18
+
+
+def test_not_being_signed_in_is_an_error_straight_away(
+    unreachable: Unreachable,
+) -> None:
+    with pytest.raises(StorageError, match="az login"):
+        BlobStore.sign_in(ACCOUNT, SignedOut())
+    assert unreachable.requests == []
+    assert unreachable.waits == []
+
+
+@pytest.mark.parametrize(
+    "bad", ["", "acme", "http://acme.blob.core.windows.net", "https://"]
+)
+def test_an_account_address_has_to_be_https(bad: str) -> None:
+    with pytest.raises(StorageError, match="storage account address"):
+        BlobStore.sign_in(bad, SignedIn())
 
 
 def test_ci_runs_the_same_azurite_version() -> None:

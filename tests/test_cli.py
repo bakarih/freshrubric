@@ -1,12 +1,15 @@
+import subprocess
+import sys
 from pathlib import Path
 
 import httpx
 import pytest
+from azure.identity import AzureCliCredential
 from azure.storage.blob import BlobServiceClient
 
 from freshrubric import cli
 from freshrubric.sources.http import build_client
-from freshrubric.storage import BlobStore
+from freshrubric.storage import BlobStore, FolderStore
 
 FIXTURES = Path(__file__).parent / "fixtures"
 BODIES = {
@@ -15,6 +18,7 @@ BODIES = {
     "api.ashbyhq.com": FIXTURES / "ashby/job_board.json",
 }
 ENV = "AZURE_STORAGE_CONNECTION_STRING"
+URL_ENV = "AZURE_STORAGE_ACCOUNT_URL"
 
 
 @pytest.fixture(autouse=True)
@@ -30,6 +34,7 @@ def boards(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> set[str]:
     transport = httpx.MockTransport(respond)
     monkeypatch.setattr(cli, "build_client", lambda: build_client(transport))
     monkeypatch.delenv(ENV, raising=False)
+    monkeypatch.delenv(URL_ENV, raising=False)
     monkeypatch.chdir(tmp_path)
     return broken
 
@@ -135,13 +140,54 @@ def test_blob_saves_to_the_account_in_the_environment(
     assert "Saved to Blob container test-cli" in capsys.readouterr().out
 
 
-def test_blob_needs_the_environment_variable(
-    capsys: pytest.CaptureFixture[str],
+def test_blob_signs_in_with_the_azure_cli(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    calls: list[tuple[str, object, str]] = []
+
+    def sign_in(url: str, credential: object, *, container: str) -> FolderStore:
+        calls.append((url, credential, container))
+        return FolderStore(tmp_path / "azure")
+
+    monkeypatch.setattr(BlobStore, "sign_in", sign_in)
+    monkeypatch.setenv(URL_ENV, "https://acme.blob.core.windows.net/")
+    assert cli.main(["ingest", "--blob", "--only", "linear"]) == 0
+    [(url, credential, container)] = calls
+    assert url == "https://acme.blob.core.windows.net/"
+    assert isinstance(credential, AzureCliCredential)
+    assert container == "freshrubric"
+    assert folders(tmp_path / "azure") == ["linear"]
+    assert "Saved to Blob container freshrubric" in capsys.readouterr().out
+
+
+def test_a_missing_sign_in_is_one_line() -> None:
+    # In a process of its own, because pytest captures what libraries log.
+    command = "from freshrubric.cli import main; main(['ingest', '--blob'])"
+    result = subprocess.run(  # noqa: S603 - fixed arguments, no shell
+        [sys.executable, "-c", command],
+        env={URL_ENV: "https://acme.blob.core.windows.net/", "PATH": "/nowhere"},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.stderr.startswith("Stopped: couldn't sign in to Azure: ")
+    assert result.stderr.count("\n") == 1
+
+
+@pytest.mark.parametrize("both", [False, True])
+def test_blob_needs_exactly_one_environment_variable(
+    both: bool, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    if both:
+        monkeypatch.setenv(ENV, "a-secret-key")
+        monkeypatch.setenv(URL_ENV, "https://acme.blob.core.windows.net/")
     with pytest.raises(SystemExit) as stopped:
         cli.main(["ingest", "--blob"])
     assert stopped.value.code == 2
-    assert ENV in capsys.readouterr().err
+    error = capsys.readouterr().err
+    assert ENV in error
+    assert URL_ENV in error
+    assert "a-secret-key" not in error
 
 
 def test_a_storage_error_is_one_line_not_a_traceback(
