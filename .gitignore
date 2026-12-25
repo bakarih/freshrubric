@@ -30,6 +30,9 @@ __blobstorage__/
 __queuestorage__/
 azurite/
 
+# Real postings saved by `freshrubric ingest` (third-party text, ADR-0005d)
+/data/
+
 # Editors / OS
 .vscode/
 .idea/
