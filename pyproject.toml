@@ -8,6 +8,7 @@ license-files = ["LICENSE"]
 authors = [{ name = "Bakari Holmes" }]
 requires-python = "==3.13.*"
 dependencies = [
+    "httpx>=0.29.0",
     "pydantic>=2.14.4",
 ]
 
@@ -65,7 +66,18 @@ warn_required_dynamic_aliases = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = ["--import-mode=importlib", "--strict-markers", "--strict-config", "-ra"]
+# ADR-0006d: tests marked "live" call the real job boards. The default run leaves
+# them out so the unit suite needs no network. Run them with:
+#   uv run pytest -m live --no-cov
+addopts = [
+    "--import-mode=importlib",
+    "--strict-markers",
+    "--strict-config",
+    "-ra",
+    "-m",
+    "not live",
+]
+markers = ["live: calls a real job board API (ADR-0006d)"]
 xfail_strict = true
 
 # ADR-0005c: 100% line and branch coverage of src/, enforced in CI.
