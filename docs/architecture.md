@@ -2,7 +2,7 @@
 
 What each part of freshrubric is, why it's shaped this way, and how the pieces fit. [ADR-0001](adr/0001-reality-grounding-layer.md) and [ADR-0002](adr/0002-drift-detection-agent-swarm.md) are the authoritative decision records; this doc is the guided tour.
 
-> **Status:** mostly design. Of everything below, only the first half of section 2 is built: fetching from the job boards (M2), the normalize step (M1), and saving raw and normalized postings (M3). They run from a local command, not yet on a schedule or on Azure. See the [roadmap](roadmap.md).
+> **Status:** mostly design. Of everything below, only the first half of section 2 is built: fetching from the job boards (M2), the normalize step (M1), and saving raw and normalized postings (M3). They run from a local command, which can save to the Azure storage account created in M4, and not yet on a schedule. See the [roadmap](roadmap.md).
 
 ## 1. Where this sits
 
