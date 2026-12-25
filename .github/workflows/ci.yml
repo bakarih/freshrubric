@@ -18,6 +18,18 @@ jobs:
     name: check
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # The Blob Storage emulator for the storage tests (ADR-0007e). Dependabot doesn't
+    # update this image. Keep its version in step with tests/conftest.py.
+    services:
+      azurite:
+        image: mcr.microsoft.com/azure-storage/azurite:3.38.0@sha256:c26024d62bf4a5b88a40968afd217234c00e1fc9a4790dc6105d1ca7979f6eec
+        ports:
+          - 10000:10000
+        options: >-
+          --health-cmd "nc -z 127.0.0.1 10000"
+          --health-interval 2s
+          --health-timeout 2s
+          --health-retries 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

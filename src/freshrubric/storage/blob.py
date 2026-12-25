@@ -1,0 +1,93 @@
+"""A ``Store`` in Azure Blob Storage, or in Azurite, its local emulator."""
+
+from collections.abc import Mapping
+from typing import Final, Self
+
+from azure.core.exceptions import AzureError, ResourceExistsError
+from azure.storage.blob import (
+    BlobServiceClient,
+    ContainerClient,
+    ContentSettings,
+    StorageErrorCode,
+)
+
+from freshrubric.storage.base import StorageError, check_path
+
+DEFAULT_CONTAINER: Final = "freshrubric"
+
+
+class BlobStore:
+    """Keeps each file as one blob in a container, named by its path."""
+
+    def __init__(self, container: ContainerClient) -> None:
+        """Use an existing container as the store.
+
+        Args:
+            container: A client for the container.
+        """
+        self._container = container
+
+    @classmethod
+    def connect(
+        cls, connection_string: str, *, container: str = DEFAULT_CONTAINER
+    ) -> Self:
+        """Open a container by connection string, creating it if it's missing.
+
+        Args:
+            connection_string: The storage account's connection string. It holds a
+                key, so it's never repeated in an error message.
+            container: The container's name.
+
+        Returns:
+            A store that writes to the container.
+
+        Raises:
+            StorageError: If the string is malformed or the account can't be used.
+        """
+        try:
+            service = BlobServiceClient.from_connection_string(connection_string)
+        except ValueError as error:
+            msg = "the storage connection string is blank or malformed"
+            raise StorageError(msg) from error
+        client = service.get_container_client(container)
+        try:
+            client.create_container()
+        except ResourceExistsError:
+            pass
+        except AzureError as error:
+            msg = f"couldn't open container {container}: {error}"
+            raise StorageError(msg) from error
+        return cls(client)
+
+    def read(self, path: str) -> bytes | None:
+        """Read one blob. See ``Store.read``."""
+        check_path(path)
+        try:
+            return self._container.download_blob(path).readall()
+        except AzureError as error:
+            # A missing container is "not found" too, but it means a broken setup.
+            # The library sets error_code without declaring it.
+            if getattr(error, "error_code", None) == StorageErrorCode.BLOB_NOT_FOUND:
+                return None
+            msg = f"couldn't read {path}: {error}"
+            raise StorageError(msg) from error
+
+    def write(
+        self, path: str, data: bytes, *, metadata: Mapping[str, str] | None = None
+    ) -> None:
+        """Write one blob. See ``Store.write``."""
+        check_path(path)
+        content_type = (
+            "application/gzip" if path.endswith(".gz") else "application/json"
+        )
+        try:
+            self._container.upload_blob(
+                path,
+                data,
+                overwrite=True,
+                metadata=dict(metadata or {}),
+                content_settings=ContentSettings(content_type=content_type),
+            )
+        except AzureError as error:
+            msg = f"couldn't write {path}: {error}"
+            raise StorageError(msg) from error
