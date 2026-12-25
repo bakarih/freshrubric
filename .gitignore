@@ -26,9 +26,10 @@ bin/
 obj/
 .python_packages/
 __azurite_db_*.json
+node_modules/
 __blobstorage__/
 __queuestorage__/
-azurite/
+/azurite/
 
 # Real postings saved by `freshrubric ingest` (third-party text, ADR-0005d)
 /data/

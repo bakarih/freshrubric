@@ -1,10 +1,11 @@
+import json
 from pathlib import Path
 
 import pytest
 from azure.storage.blob import ContainerClient
 
 from freshrubric.storage import BlobStore, StorageError
-from tests.conftest import AZURITE_VERSION
+from tests.conftest import AZURITE_FOLDER
 
 PATH = "postings/lever/acme/1.json"
 CI = Path(__file__).parents[2] / ".github/workflows/ci.yml"
@@ -73,4 +74,6 @@ def test_a_malformed_connection_string_is_an_error(bad: str) -> None:
 
 
 def test_ci_runs_the_same_azurite_version() -> None:
-    assert f"azure-storage/azurite:{AZURITE_VERSION}@sha256:" in CI.read_text()
+    package = json.loads((AZURITE_FOLDER / "package.json").read_text())
+    version = package["dependencies"]["azurite"]
+    assert f"azure-storage/azurite:{version}@sha256:" in CI.read_text()

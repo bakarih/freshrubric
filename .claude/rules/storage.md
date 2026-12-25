@@ -15,4 +15,4 @@ paths:
 - **Always set `closed` to `true` or `false` on a posting's metadata.** The indexer needs an explicit `false` to bring a reopened job back.
 - **A missing file and a broken store are different things.** Return `None` only when the file really isn't there; raise `StorageError` for everything else.
 - **Never put a connection string in an error message, a log or a command-line flag.** It holds a key.
-- **Azurite's version is set in two places:** `tests/conftest.py` and `.github/workflows/ci.yml`. A test fails if they differ.
+- **Azurite's version is set in two places:** `tests/azurite/package.json` and `.github/workflows/ci.yml`. A test fails if they differ.

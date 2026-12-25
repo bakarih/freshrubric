@@ -26,7 +26,7 @@ Load behavior below is quoted or paraphrased from the Claude Code docs as of 202
 |---|---|---|
 | [`python-source.md`](../.claude/rules/python-source.md) | `src/**/*.py` | ADR-0003b, ADR-0001a, ADR-0001h |
 | [`tests.md`](../.claude/rules/tests.md) | `tests/**` | ADR-0001e, ADR-0003c, ADR-0005c/d, ADR-0006d |
-| [`dependencies.md`](../.claude/rules/dependencies.md) | `pyproject.toml`, `uv.lock` | ADR-0003e, ADR-0004, AGENTS.md |
+| [`dependencies.md`](../.claude/rules/dependencies.md) | `pyproject.toml`, `uv.lock`, `tests/azurite/**`, `.github/dependabot.yml` | ADR-0003e, ADR-0004, AGENTS.md |
 | [`ci.md`](../.claude/rules/ci.md) | `.github/**` | ADR-0003f |
 | [`adrs.md`](../.claude/rules/adrs.md) | `docs/adr/**` | AGENTS.md, ADR index |
 | [`bicep.md`](../.claude/rules/bicep.md) | `**/*.bicep`, `**/*.bicepparam` | ADR-0001g, ADR-0004 |
