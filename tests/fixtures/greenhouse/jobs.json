@@ -19,6 +19,15 @@
       "updated_at": "2026-11-19T12:12:30-05:00",
       "requisition_id": "See Opening ID",
       "title": "Platform Engineer, Data Ingestion",
+      "pay_input_ranges": [
+        {
+          "min_cents": 6200000,
+          "max_cents": 8650000,
+          "currency_type": "EUR",
+          "title": "Portugal Salary Range",
+          "blurb": "<p>The base salary range for this role in Portugal is shown above. Where an offer lands in the range depends on experience and location.</p>"
+        }
+      ],
       "company_name": "Quillfeather Labs",
       "first_published": "2026-11-06T10:32:55-05:00",
       "language": "en",
@@ -54,6 +63,36 @@
       "updated_at": "2026-12-09T15:52:56-05:00",
       "requisition_id": null,
       "title": "Field Operations Lead",
+      "pay_input_ranges": [
+        {
+          "min_cents": 4100000,
+          "max_cents": 5600000,
+          "currency_type": "EUR",
+          "title": "Portugal Annual Base Pay Range",
+          "blurb": "<p>This range applies to candidates based in Portugal.</p>\n<p>It does not include bonus or equity.</p>"
+        },
+        {
+          "min_cents": 3900000,
+          "max_cents": 5200000,
+          "currency_type": "GBP",
+          "title": "United Kingdom Annual Base Pay Range",
+          "blurb": "<p>This range applies to candidates based in the United Kingdom.</p>"
+        },
+        {
+          "min_cents": 4550,
+          "max_cents": 6125,
+          "currency_type": "USD",
+          "title": "Pay Range",
+          "blurb": "<p>This is the hourly rate for field shifts worked in the United States.</p>"
+        },
+        {
+          "min_cents": 5000000,
+          "max_cents": 5000000,
+          "currency_type": "USD",
+          "title": "Pay Range",
+          "blurb": "<p>This role has a single fixed rate in the United States.</p>"
+        }
+      ],
       "company_name": "Quillfeather Labs",
       "first_published": "2026-11-10T04:49:33-05:00",
       "language": "en",
@@ -85,6 +124,7 @@
       "updated_at": "2026-12-09T10:55:24-05:00",
       "requisition_id": "7001",
       "title": "Associate Backend Engineer",
+      "pay_input_ranges": [],
       "company_name": "Quillfeather Labs",
       "first_published": "2026-12-08T19:03:42-05:00",
       "language": "en",
