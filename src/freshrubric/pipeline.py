@@ -1,0 +1,233 @@
+"""Fetch every seed's board and save what changed (ADR-0007)."""
+
+import gzip
+import hashlib
+import json
+from collections import Counter
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Final
+from urllib.parse import quote
+
+import httpx
+from pydantic import BaseModel, ConfigDict, ValidationError
+
+from freshrubric.postings import JobPosting, NormalizeResult, UtcDatetime
+from freshrubric.seeds import Seed
+from freshrubric.sources.common import describe
+from freshrubric.sources.fetch import fetch_payload, normalize_payload
+from freshrubric.sources.http import FetchError
+from freshrubric.storage import StorageError, Store
+
+# The blob metadata the search indexer uses to drop closed jobs (ADR-0007b).
+_OPEN: Final = {"closed": "false"}
+_CLOSED: Final = {"closed": "true"}
+
+
+@dataclass(frozen=True, kw_only=True)
+class BoardReport:
+    """What one run did for one board.
+
+    Attributes:
+        seed: The company.
+        new: Postings saved for the first time.
+        changed: Postings saved again because their content changed.
+        unchanged: Postings left as they were.
+        closed: Postings marked closed.
+        reopened: Closed postings that came back.
+        skipped: Postings the normalizer left out.
+        error: Why the board failed, or ``None``. A failed board changes no
+            postings.
+    """
+
+    seed: Seed
+    new: int = 0
+    changed: int = 0
+    unchanged: int = 0
+    closed: int = 0
+    reopened: int = 0
+    skipped: int = 0
+    error: str | None = None
+
+    @property
+    def failed(self) -> bool:
+        """Whether the board failed."""
+        return self.error is not None
+
+
+class _PostingState(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    fingerprint: str
+    closed_at: UtcDatetime | None = None
+
+
+class _BoardState(BaseModel):
+    """What's already saved for one board, by the board's own posting ids."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    last_fetched_at: UtcDatetime | None = None
+    postings: dict[str, _PostingState] = {}
+
+    def open_ids(self) -> set[str]:
+        return {key for key, saved in self.postings.items() if saved.closed_at is None}
+
+
+def run(
+    seeds: Iterable[Seed],
+    client: httpx.Client,
+    store: Store,
+    *,
+    now: Callable[[], datetime],
+) -> tuple[BoardReport, ...]:
+    """Fetch each seed's board in turn and save what changed.
+
+    A board that fails is reported and the rest still run.
+
+    Args:
+        seeds: The companies to fetch.
+        client: The client from ``build_client``.
+        store: Where to save.
+        now: Gives the current time, with a timezone.
+
+    Returns:
+        One report per seed, in order.
+
+    Raises:
+        StorageError: If the store can't be read or written. This stops the run,
+            and the next run picks up where it left off.
+    """
+    return tuple(
+        _run_board(seed, client, store, now().astimezone(UTC)) for seed in seeds
+    )
+
+
+def _run_board(
+    seed: Seed, client: httpx.Client, store: Store, when: datetime
+) -> BoardReport:
+    try:
+        payload = fetch_payload(seed, client)
+    except FetchError as error:
+        return BoardReport(seed=seed, error=str(error))
+    # Saved before normalizing, so it's kept even if that fails.
+    store.write(_raw_path(seed, when), gzip.compress(json.dumps(payload).encode()))
+    try:
+        result = normalize_payload(seed, payload, retrieved_at=when)
+    except ValidationError as error:
+        return BoardReport(seed=seed, error=f"unreadable response: {describe(error)}")
+    state = _read_state(store, seed)
+    unreadable = [skip for skip in result.skipped if not skip.deliberate]
+    if not result.postings and (unreadable or state.open_ids()):
+        problem = f": {unreadable[0].reason}" if unreadable else ""
+        return BoardReport(seed=seed, error=f"no readable postings{problem}")
+    return _save(store, seed, state, result, when)
+
+
+def _save(
+    store: Store,
+    seed: Seed,
+    state: _BoardState,
+    result: NormalizeResult,
+    when: datetime,
+) -> BoardReport:
+    """Write what's new, changed, reopened or closed, then the state, last."""
+    saved = dict(state.postings)
+    counts: Counter[str] = Counter()
+    for posting in result.postings:
+        fingerprint = _fingerprint(posting)
+        outcome = _compare(saved.get(posting.source_id), fingerprint)
+        counts[outcome] += 1
+        if outcome == "unchanged":
+            continue
+        document = posting.model_dump(mode="json") | {"closed_at": None}
+        path = _posting_path(seed, posting.source_id)
+        store.write(path, _encode(document), metadata=_OPEN)
+        saved[posting.source_id] = _PostingState(fingerprint=fingerprint)
+
+    gone = _gone(state, result)
+    for source_id in gone:
+        path = _posting_path(seed, source_id)
+        content = store.read(path)
+        if content is None:
+            msg = f"{path} is missing, but the board's state file lists it"
+            raise StorageError(msg)
+        closed = _PostingState(fingerprint=saved[source_id].fingerprint, closed_at=when)
+        # Edited as plain JSON, so an older file can be closed after the posting
+        # model has changed.
+        document = json.loads(content) | closed.model_dump(
+            mode="json", include={"closed_at"}
+        )
+        store.write(path, _encode(document), metadata=_CLOSED)
+        saved[source_id] = closed
+
+    new_state = _BoardState(last_fetched_at=when, postings=saved)
+    store.write(_state_path(seed), _encode(new_state.model_dump(mode="json")))
+    return BoardReport(
+        seed=seed,
+        new=counts["new"],
+        changed=counts["changed"],
+        unchanged=counts["unchanged"],
+        closed=len(gone),
+        reopened=counts["reopened"],
+        skipped=len(result.skipped),
+    )
+
+
+def _compare(saved: _PostingState | None, fingerprint: str) -> str:
+    if saved is None:
+        return "new"
+    if saved.closed_at is not None:
+        return "reopened"
+    return "unchanged" if saved.fingerprint == fingerprint else "changed"
+
+
+def _gone(state: _BoardState, result: NormalizeResult) -> list[str]:
+    """List the open postings that have really left the board (ADR-0007b).
+
+    A posting that couldn't be read is still there. If one of those has no id,
+    it could be any of them, so none count as gone.
+    """
+    still_there = {posting.source_id for posting in result.postings}
+    for skip in result.skipped:
+        if skip.deliberate:
+            continue
+        if skip.source_id is None:
+            return []
+        still_there.add(skip.source_id)
+    return sorted(state.open_ids() - still_there)
+
+
+def _fingerprint(posting: JobPosting) -> str:
+    content = posting.model_dump_json(exclude={"retrieved_at"})
+    return hashlib.sha256(content.encode()).hexdigest()
+
+
+def _read_state(store: Store, seed: Seed) -> _BoardState:
+    path = _state_path(seed)
+    content = store.read(path)
+    if content is None:
+        return _BoardState()
+    try:
+        return _BoardState.model_validate_json(content)
+    except ValidationError as error:
+        msg = f"{path} isn't a state file: {describe(error)}"
+        raise StorageError(msg) from error
+
+
+def _encode(document: object) -> bytes:
+    return (json.dumps(document, ensure_ascii=False, indent=2) + "\n").encode()
+
+
+def _raw_path(seed: Seed, when: datetime) -> str:
+    return f"raw/{seed.board}/{seed.board_token}/{when:%Y%m%dT%H%M%SZ}.json.gz"
+
+
+def _posting_path(seed: Seed, source_id: str) -> str:
+    name = quote(source_id, safe="")
+    return f"postings/{seed.board}/{seed.board_token}/{name}.json"
+
+
+def _state_path(seed: Seed) -> str:
+    return f"state/{seed.board}/{seed.board_token}.json"
