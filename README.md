@@ -8,7 +8,7 @@ freshrubric fixes that. It ingests live job postings and company culture context
 
 ## Status
 
-**Early build. freshrubric can fetch real job postings, turn them into one common format, and save them, on your own machine or in Azure. It only runs when someone runs the command: there's no schedule and no hosted service yet.**
+**freshrubric can fetch real job postings, turn them into one common format, and save them, on your own machine or in Azure. It only runs when someone runs the command: there's no schedule and no hosted service yet.**
 
 - **Built (Milestone 1):** one common `JobPosting` model, and normalizers that turn Greenhouse, Lever and Ashby job board responses into it.
 - **Built (Milestone 2):** clients that fetch from those three job boards, with retries and a clear User-Agent, for a short [list of companies](src/freshrubric/seeds.toml).
