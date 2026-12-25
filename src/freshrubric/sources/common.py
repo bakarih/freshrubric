@@ -64,11 +64,11 @@ def normalize_each(
             postings.append(build(item))
         except ValidationError as error:
             skipped.append(
-                SkippedPosting(source_id=_source_id(item), reason=describe(error))
+                SkippedPosting(source_id=raw_source_id(item), reason=describe(error))
             )
         except PostingSkippedError as error:
             skipped.append(
-                SkippedPosting(source_id=_source_id(item), reason=str(error))
+                SkippedPosting(source_id=raw_source_id(item), reason=str(error))
             )
     return NormalizeResult(postings=tuple(postings), skipped=tuple(skipped))
 
@@ -89,7 +89,15 @@ def describe(error: ValidationError) -> str:
     return "; ".join(parts)
 
 
-def _source_id(item: object) -> str | None:
+def raw_source_id(item: object) -> str | None:
+    """Read a raw posting's own id, before it has been validated.
+
+    Args:
+        item: One raw posting, as decoded from JSON.
+
+    Returns:
+        The id as text, or ``None`` if the item has none.
+    """
     if isinstance(item, dict) and item.get("id") is not None:
         return str(item["id"])
     return None
