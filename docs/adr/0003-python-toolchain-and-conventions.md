@@ -81,7 +81,7 @@ CI grows with the milestones:
 | M1 | Coverage policy, decided in planning |
 | M2 | Live fetch job: the three real job board fetches on every PR (ADR-0001e), with retry and flakiness policy decided then (decided in [ADR-0006](0006-http-client-and-live-fetch.md)) |
 | M3 | Azurite service container for Blob tests |
-| M4 | Bicep build and lint on PRs that touch infrastructure |
+| M4 | Bicep build and lint on PRs that touch infrastructure (every PR, per [ADR-0008f](0008-azure-foundation.md#adr-0008f-ci-builds-and-lints-bicep-on-every-pr)) |
 | M8 | Nightly workflow against real Azure resources using OIDC federated credentials (no stored Azure secrets), the plain-English "what changed" summary, and the deploy workflow |
 | M9 | pytest-bdd features in the PR job |
 

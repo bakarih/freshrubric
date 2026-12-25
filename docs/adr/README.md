@@ -11,6 +11,7 @@ Each ADR records one significant decision (or a batch of related sub-decisions) 
 | [0005](0005-posting-model-and-test-policy.md) | Posting model, test policy, and the retrieve-only endpoint | Accepted (2026-12-11) |
 | [0006](0006-http-client-and-live-fetch.md) | HTTP client layer, seed list, and the live fetch check | Accepted (2026-12-25) |
 | [0007](0007-storage-layout-and-local-pipeline.md) | Storage layout, closed jobs, and the local pipeline | Accepted (2026-12-25) |
+| [0008](0008-azure-foundation.md) | The Azure foundation: environment, sign-in, cost limits, deployments | Accepted (2026-12-25) |
 
 ## When to write a new ADR
 

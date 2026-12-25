@@ -1,6 +1,6 @@
 # ADR-0001: Reality-grounding layer for SpectrumHire's generators
 
-- **Status:** Accepted. Hosting plan amended by [ADR-0004](0004-flex-consumption-hosting.md).
+- **Status:** Accepted. Hosting plan amended by [ADR-0004](0004-flex-consumption-hosting.md), shutoff timing by [ADR-0008](0008-azure-foundation.md).
 - **Date:** 2026-07-29 (ADR-0001i added 2026-07-31)
 - **Deciders:** Bakari Holmes
 
@@ -91,6 +91,8 @@ flowchart LR
     AUTO -->|"sets TPM quota to 0<br/>on the OpenAI deployment"| STOP["Azure OpenAI calls<br/>stop"]
     AG -->|"also"| EMAIL["Email notification"]
 ```
+
+*Amended by [ADR-0008d](0008-azure-foundation.md#adr-0008d-cost-limits): the automation is built at M6, before the first Azure OpenAI call, not at M7.*
 
 A function-level auth key on the HTTP generation endpoint is on from the start, so nobody else can find the endpoint and burn the budget.
 
