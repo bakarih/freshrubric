@@ -63,3 +63,9 @@ The required `check` job builds and lints the templates, with lint rules set to 
 - Anyone who gets the storage key can read and write everything in the account. That's the price of the free search tier. If search ever moves to Basic, shared-key access should be turned off.
 - The free tier's 50 MB may be tight once postings have vectors. M5 planning starts by measuring that.
 - Moving from the free tier to a paid one means creating a new search service and indexing again.
+
+## Later notes
+
+- **2026-12-25, first deployment:** Central US supports Flex Consumption, and Azure accepted the budget on a free trial, which the docs hadn't confirmed. The deployment took about 4 minutes.
+- **2026-12-25, first real run:** saving 1,567 postings took 112 seconds, because each one is a separate request. A second run, with nothing changed, took 10 seconds and rewrote no postings. M7's time limit has to allow for a first run, or one where many postings changed.
+- **2026-12-25, size:** the normalized postings take 24.5 MB, half of the free search tier's 50 MB before any vectors.

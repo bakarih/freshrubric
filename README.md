@@ -8,14 +8,15 @@ freshrubric fixes that. It ingests live job postings and company culture context
 
 ## Status
 
-**Early build. freshrubric can fetch real job postings, turn them into one common format, and save them. Nothing is deployed yet.**
+**freshrubric can fetch real job postings, turn them into one common format, and save them, on your own machine or in Azure. It only runs when someone runs the command: there's no schedule and no hosted service yet.**
 
 - **Built (Milestone 1):** one common `JobPosting` model, and normalizers that turn Greenhouse, Lever and Ashby job board responses into it.
 - **Built (Milestone 2):** clients that fetch from those three job boards, with retries and a clear User-Agent, for a short [list of companies](src/freshrubric/seeds.toml).
 - **Built (Milestone 3):** a command that fetches every company in the list and saves the raw and normalized postings, to a local folder or to Azure Blob Storage. It rewrites only what changed, and marks jobs that were taken down.
-- **Tested:** offline against fixtures, with 100% line and branch coverage enforced in CI. Blob Storage is tested against Azurite, Microsoft's local emulator, and not yet against a real Azure account. A second CI job fetches one real board per provider on every PR and fails if a board's response has changed.
-- **Not built yet:** the schedule, company culture context, indexing, retrieval, generation, and everything on Azure. Apart from fetching, normalizing and saving postings, "How it will work" below is still the design.
-- **Decided:** architecture and scope ([ADR-0001](docs/adr/0001-reality-grounding-layer.md), [ADR-0002](docs/adr/0002-drift-detection-agent-swarm.md)), toolchain and CI ([ADR-0003](docs/adr/0003-python-toolchain-and-conventions.md)), hosting ([ADR-0004](docs/adr/0004-flex-consumption-hosting.md)), the posting model and test policy ([ADR-0005](docs/adr/0005-posting-model-and-test-policy.md)), fetching ([ADR-0006](docs/adr/0006-http-client-and-live-fetch.md)), and storage ([ADR-0007](docs/adr/0007-storage-layout-and-local-pipeline.md)).
+- **Built (Milestone 4):** the [Azure setup](infra/README.md), described in Bicep and deployed to one account: storage, AI Search, logs and a monthly budget. The command signs in to storage without a stored key. AI Search is there, but nothing is in it yet.
+- **Tested:** offline against fixtures, with 100% line and branch coverage enforced in CI. Blob Storage is tested against Azurite, Microsoft's local emulator. A run against real Azure on 2026-12-25 saved 1,567 postings that matched a local run, apart from the time each was fetched. A second CI job fetches one real board per provider on every PR and fails if a board's response has changed.
+- **Not built yet:** the schedule, company culture context, indexing, retrieval, generation, and the automatic spending shutoff. The budget only sends emails. Apart from fetching, normalizing and saving postings, "How it will work" below is still the design.
+- **Decided:** architecture and scope ([ADR-0001](docs/adr/0001-reality-grounding-layer.md), [ADR-0002](docs/adr/0002-drift-detection-agent-swarm.md)), toolchain and CI ([ADR-0003](docs/adr/0003-python-toolchain-and-conventions.md)), hosting ([ADR-0004](docs/adr/0004-flex-consumption-hosting.md)), the posting model and test policy ([ADR-0005](docs/adr/0005-posting-model-and-test-policy.md)), fetching ([ADR-0006](docs/adr/0006-http-client-and-live-fetch.md)), storage ([ADR-0007](docs/adr/0007-storage-layout-and-local-pipeline.md)), and the Azure setup ([ADR-0008](docs/adr/0008-azure-foundation.md)).
 - See the [roadmap](docs/roadmap.md) for what's next. This README is updated as each milestone lands. If it says something is built, it is in this repo.
 
 ## Try it

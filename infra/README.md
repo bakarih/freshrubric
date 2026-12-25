@@ -24,7 +24,7 @@ If you're creating the budget for the first time, set `budgetStartDate` in `main
 
 ## Preview
 
-Changes nothing. Read it before every deployment.
+Changes nothing. Read it before every deployment. Once everything exists, it still lists some properties as `Delete` or `Create`: those are defaults that Azure fills in, not real changes. Look for whole resources being created or deleted.
 
 ```bash
 az deployment sub what-if --name freshrubric --location centralus --parameters infra/main.bicepparam
@@ -36,7 +36,12 @@ az deployment sub what-if --name freshrubric --location centralus --parameters i
 az deployment sub create --name freshrubric --location centralus --parameters infra/main.bicepparam
 ```
 
-The storage role can take up to 10 minutes to start working, sometimes longer.
+The first deployment took about 4 minutes. The storage role can take up to 10 minutes to start working, sometimes longer. Then save real postings to it:
+
+```bash
+export AZURE_STORAGE_ACCOUNT_URL=$(az deployment sub show --name freshrubric --query properties.outputs.storageAccountUrl.value --output tsv)
+uv run freshrubric ingest --blob
+```
 
 ## Remove everything
 
