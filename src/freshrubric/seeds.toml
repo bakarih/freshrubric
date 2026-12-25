@@ -1,0 +1,32 @@
+# The companies freshrubric fetches, and the only ones (ADR-0006c).
+# board_token is the company's name in the job board's own URLs.
+
+[[seeds]]
+board = "greenhouse"
+board_token = "stripe"
+company = "Stripe"
+
+[[seeds]]
+board = "greenhouse"
+board_token = "airbnb"
+company = "Airbnb"
+
+[[seeds]]
+board = "greenhouse"
+board_token = "gitlab"
+company = "GitLab"
+
+[[seeds]]
+board = "lever"
+board_token = "palantir"
+company = "Palantir"
+
+[[seeds]]
+board = "ashby"
+board_token = "ashby"
+company = "Ashby"
+
+[[seeds]]
+board = "ashby"
+board_token = "linear"
+company = "Linear"
