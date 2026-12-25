@@ -35,7 +35,7 @@ So the storage account has to keep shared-key access on. Nothing else uses it.
 
 ### ADR-0008c: People and code sign in with Entra roles
 
-- **freshrubric's own code never uses a storage key against real Azure.** It signs in through **`azure-identity`**, a new runtime dependency. On a developer's machine that means their `az login`. In Azure it will mean the app's managed identity.
+- **freshrubric's own code never uses a storage key against real Azure.** It signs in through **`azure-identity`**, a new runtime dependency. On a developer's machine that means their `az login`, and only that: the command doesn't look for other sign-ins on the machine, which could belong to a different account. In Azure it will mean the app's managed identity.
 - **`freshrubric ingest --blob`** takes the account's address from `AZURE_STORAGE_ACCOUNT_URL`. `AZURE_STORAGE_CONNECTION_STRING` stays, for Azurite.
 - **The deployer gets one data role,** Storage Blob Data Contributor, on this storage account only.
 - **AI Search has API keys turned off,** so every caller needs a role.

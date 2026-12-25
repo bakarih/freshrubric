@@ -1,8 +1,10 @@
 """A ``Store`` in Azure Blob Storage, or in Azurite, its local emulator."""
 
 from collections.abc import Mapping
-from typing import Final, Self
+from typing import Any, Final, Self
+from urllib.parse import urlsplit
 
+from azure.core.credentials import TokenCredential
 from azure.core.exceptions import AzureError, ResourceExistsError
 from azure.storage.blob import (
     BlobServiceClient,
@@ -14,6 +16,16 @@ from azure.storage.blob import (
 from freshrubric.storage.base import StorageError, check_path
 
 DEFAULT_CONTAINER: Final = "freshrubric"
+_TOKEN_SCOPE: Final = "https://storage.azure.com/.default"  # noqa: S105 - an address
+# Three retries, waiting about 15 seconds in total. The library's own waits add up to
+# more than 80 seconds. Each try gives up on connecting after 5 seconds.
+_PATIENCE: Final[Mapping[str, Any]] = {
+    "connection_timeout": 5,
+    "retry_total": 3,
+    "initial_backoff": 0,
+    "increment_base": 2,
+    "random_jitter_range": 1,
+}
 
 
 class BlobStore:
@@ -45,10 +57,52 @@ class BlobStore:
             StorageError: If the string is malformed or the account can't be used.
         """
         try:
-            service = BlobServiceClient.from_connection_string(connection_string)
+            service = BlobServiceClient.from_connection_string(
+                connection_string, **_PATIENCE
+            )
         except ValueError as error:
             msg = "the storage connection string is blank or malformed"
             raise StorageError(msg) from error
+        return cls._open(service, container)
+
+    @classmethod
+    def sign_in(
+        cls,
+        account_url: str,
+        credential: TokenCredential,
+        *,
+        container: str = DEFAULT_CONTAINER,
+    ) -> Self:
+        """Open a container with an Azure sign-in instead of a key (ADR-0008c).
+
+        Args:
+            account_url: The storage account's address, such as
+                ``https://<account>.blob.core.windows.net``.
+            credential: Who to sign in as.
+            container: The container's name. It's created if it's missing.
+
+        Returns:
+            A store that writes to the container.
+
+        Raises:
+            StorageError: If the address isn't an https one, or the sign-in or the
+                account can't be used.
+        """
+        address = urlsplit(account_url)
+        if address.scheme != "https" or not address.hostname:
+            msg = "the storage account address has to start with https://"
+            raise StorageError(msg)
+        try:
+            # The library would retry a missing sign-in as if it were a bad connection.
+            credential.get_token(_TOKEN_SCOPE)
+        except AzureError as error:
+            msg = f"couldn't sign in to Azure: {error}"
+            raise StorageError(msg) from error
+        service = BlobServiceClient(account_url, credential=credential, **_PATIENCE)
+        return cls._open(service, container)
+
+    @classmethod
+    def _open(cls, service: BlobServiceClient, container: str) -> Self:
         client = service.get_container_client(container)
         try:
             client.create_container()

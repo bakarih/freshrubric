@@ -16,3 +16,4 @@ paths:
 - **A missing file and a broken store are different things.** Return `None` only when the file really isn't there; raise `StorageError` for everything else.
 - **Never put a connection string in an error message, a log or a command-line flag.** It holds a key.
 - **Azurite's version is set in two places:** `tests/azurite/package.json` and `.github/workflows/ci.yml`. A test fails if they differ.
+- **Real Azure is reached with a sign-in, never a key** (ADR-0008c): `BlobStore.sign_in`. `BlobStore.connect` takes a connection string and is for Azurite.

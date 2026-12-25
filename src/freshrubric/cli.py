@@ -1,6 +1,7 @@
 """The ``freshrubric`` command (ADR-0007f)."""
 
 import argparse
+import logging
 import os
 import sys
 from collections.abc import Sequence
@@ -8,12 +9,15 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Final
 
+from azure.identity import AzureCliCredential
+
 from freshrubric.pipeline import BoardReport, run
 from freshrubric.seeds import Seed, load_seeds
 from freshrubric.sources.http import build_client
 from freshrubric.storage import BlobStore, FolderStore, StorageError, Store
 from freshrubric.storage.blob import DEFAULT_CONTAINER
 
+ACCOUNT_URL_VARIABLE: Final = "AZURE_STORAGE_ACCOUNT_URL"
 CONNECTION_STRING_VARIABLE: Final = "AZURE_STORAGE_CONNECTION_STRING"
 _DEFAULT_FOLDER: Final = Path("data")
 _COUNTS: Final = ("new", "changed", "unchanged", "closed", "reopened", "skipped")
@@ -29,6 +33,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         The exit code: 0 if every board was saved, 1 if a board or the storage
         failed. Arguments that don't make sense exit with 2.
     """
+    # Azure's libraries log errors as well as raising them. Say each one once.
+    logging.getLogger("azure").addHandler(logging.NullHandler())
     parser = _build_parser()
     options = parser.parse_args(argv)
     seeds = load_seeds()
@@ -41,13 +47,23 @@ def main(argv: Sequence[str] | None = None) -> int:
                 f"Choose from: {', '.join(sorted(known))}"
             )
         seeds = tuple(s for s in seeds if s.board_token.casefold() in wanted)
+    account_url = os.environ.get(ACCOUNT_URL_VARIABLE, "")
     connection_string = os.environ.get(CONNECTION_STRING_VARIABLE, "")
-    if options.blob and not connection_string:
-        parser.error(f"--blob needs {CONNECTION_STRING_VARIABLE} to be set")
+    if options.blob and bool(account_url) == bool(connection_string):
+        parser.error(
+            f"--blob needs either {ACCOUNT_URL_VARIABLE} (Azure) or "
+            f"{CONNECTION_STRING_VARIABLE} (Azurite) to be set, and not both"
+        )
     try:
         store: Store
         if options.blob:
-            store = BlobStore.connect(connection_string, container=DEFAULT_CONTAINER)
+            store = (
+                BlobStore.sign_in(
+                    account_url, AzureCliCredential(), container=DEFAULT_CONTAINER
+                )
+                if account_url
+                else BlobStore.connect(connection_string, container=DEFAULT_CONTAINER)
+            )
             place = f"Blob container {DEFAULT_CONTAINER}"
         else:
             store = FolderStore(options.out)
@@ -83,7 +99,10 @@ def _build_parser() -> argparse.ArgumentParser:
     place.add_argument(
         "--blob",
         action="store_true",
-        help=f"save to Azure Blob Storage, using {CONNECTION_STRING_VARIABLE}",
+        help=(
+            f"save to Azure Blob Storage: the account at {ACCOUNT_URL_VARIABLE}, "
+            f"signed in with `az login`, or Azurite at {CONNECTION_STRING_VARIABLE}"
+        ),
     )
     return parser
 
