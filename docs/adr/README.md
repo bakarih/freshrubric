@@ -9,6 +9,7 @@ Each ADR records one significant decision (or a batch of related sub-decisions) 
 | [0003](0003-python-toolchain-and-conventions.md) | Python toolchain, code conventions, and CI shape | Accepted (2026-10-19) |
 | [0004](0004-flex-consumption-hosting.md) | Host the Function App on the Flex Consumption plan | Accepted (2026-10-19) |
 | [0005](0005-posting-model-and-test-policy.md) | Posting model, test policy, and the retrieve-only endpoint | Accepted (2026-12-11) |
+| [0006](0006-http-client-and-live-fetch.md) | HTTP client layer, seed list, and the live fetch check | Accepted (2026-12-25) |
 
 ## When to write a new ADR
 

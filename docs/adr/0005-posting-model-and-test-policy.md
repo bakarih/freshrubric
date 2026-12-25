@@ -52,3 +52,8 @@ Retrieve lets a caller ground its own prompts. SpectrumHire keeps its own Claude
 - The coverage gate fails a PR that adds untested code. The pragma escape hatch is visible in review because it has to carry a reason.
 - Fixtures test structure, not real-world wording. A separate check over fresh real responses (not committed) catches shapes the fixtures don't cover. From M2, the live fetch job does that on every PR (ADR-0003f).
 - The retrieve endpoint is a second public operation on the Function App, so it shares the function-level auth key that ADR-0001g puts on the HTTP endpoint.
+
+## Later notes
+
+- **2026-12-25:** three calls made while building the Ashby normalizer were confirmed. Jobs a board marks as unlisted are skipped. Pay is dropped when the board says not to display it on the posting. Equity given as a percentage is recorded as equity with no amounts, because the amount fields hold money.
+- **2026-12-25:** Greenhouse postings now carry pay where the board publishes it ([ADR-0006f](0006-http-client-and-live-fetch.md#adr-0006f-greenhouse-pay-comes-from-the-listing)).
