@@ -1,12 +1,14 @@
 import copy
 import json
 from datetime import UTC, datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
 import pytest
 from pydantic import ValidationError
 
+from freshrubric.postings import CompensationRange
 from freshrubric.sources.greenhouse import normalize
 
 FIXTURE = Path(__file__).parents[2] / "fixtures" / "greenhouse" / "jobs.json"
@@ -50,14 +52,80 @@ def test_maps_core_fields(payload: dict[str, Any]) -> None:
     assert posting.retrieved_at == RETRIEVED
 
 
-def test_board_has_no_workplace_employment_pay_or_about(
+def test_board_has_no_workplace_employment_or_about(
     payload: dict[str, Any],
 ) -> None:
     for posting in run(payload).postings:
         assert posting.workplace_type is None
         assert posting.employment_type is None
-        assert posting.compensation == ()
         assert posting.company_about is None
+
+
+def test_a_pay_range_becomes_compensation(payload: dict[str, Any]) -> None:
+    posting = run(payload).postings[0]
+    assert posting.compensation == (
+        CompensationRange(
+            kind="salary",
+            currency="EUR",
+            min_amount=Decimal("62000"),
+            max_amount=Decimal("86500"),
+            summary="Portugal Salary Range",
+        ),
+    )
+
+
+def test_several_ranges_keep_their_order_and_currencies(
+    payload: dict[str, Any],
+) -> None:
+    compensation = run(payload).postings[1].compensation
+    assert [(c.currency, c.min_amount, c.max_amount) for c in compensation] == [
+        ("EUR", Decimal("41000"), Decimal("56000")),
+        ("GBP", Decimal("39000"), Decimal("52000")),
+        ("USD", Decimal("45.50"), Decimal("61.25")),
+        ("USD", Decimal("50000"), Decimal("50000")),
+    ]
+    assert compensation[1].summary == "United Kingdom Annual Base Pay Range"
+
+
+def test_no_pay_period_is_guessed(payload: dict[str, Any]) -> None:
+    # Greenhouse doesn't say yearly or hourly, and both occur (ADR-0006f).
+    for posting in run(payload).postings:
+        assert all(c.interval is None for c in posting.compensation)
+
+
+def test_the_blurb_is_not_stored(payload: dict[str, Any]) -> None:
+    posting = run(payload).postings[0]
+    assert "base salary range for this role" not in posting.model_dump_json()
+
+
+@pytest.mark.parametrize("ranges", ["absent", None, []])
+def test_no_pay_ranges_means_no_compensation(
+    payload: dict[str, Any], ranges: object
+) -> None:
+    job = payload["jobs"][0]
+    if ranges == "absent":
+        del job["pay_input_ranges"]
+    else:
+        job["pay_input_ranges"] = ranges
+    assert run(payload).postings[0].compensation == ()
+    # The fixture's third job has an empty list, as most real jobs do.
+    assert run(payload).postings[2].compensation == ()
+
+
+def test_a_range_with_missing_parts_keeps_what_it_has(
+    payload: dict[str, Any],
+) -> None:
+    payload["jobs"][0]["pay_input_ranges"] = [{"max_cents": 7000000}]
+    assert run(payload).postings[0].compensation == (
+        CompensationRange(kind="salary", max_amount=Decimal("70000")),
+    )
+
+
+def test_an_upside_down_range_skips_the_job(payload: dict[str, Any]) -> None:
+    payload["jobs"][0]["pay_input_ranges"][0]["min_cents"] = 9000000
+    result = run(payload)
+    assert [p.source_id for p in result.postings] == ["4100002", "4100003"]
+    assert result.skipped[0].source_id == "4100001"
 
 
 def test_timestamps_are_converted_to_utc(payload: dict[str, Any]) -> None:

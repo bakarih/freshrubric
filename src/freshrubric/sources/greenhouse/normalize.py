@@ -1,12 +1,22 @@
 """Normalize a Greenhouse job board listing into ``JobPosting``s."""
 
 from datetime import datetime
+from decimal import Decimal
 from html import unescape
 
-from freshrubric.postings import JobPosting, NormalizeResult, posting_id
+from freshrubric.postings import (
+    CompensationRange,
+    JobPosting,
+    NormalizeResult,
+    posting_id,
+)
 from freshrubric.postings.text import html_to_text
 from freshrubric.sources.common import normalize_each
-from freshrubric.sources.greenhouse.wire import GreenhouseJob, GreenhouseJobsPayload
+from freshrubric.sources.greenhouse.wire import (
+    GreenhouseJob,
+    GreenhouseJobsPayload,
+    GreenhousePayRange,
+)
 
 
 def normalize(
@@ -14,11 +24,13 @@ def normalize(
 ) -> NormalizeResult:
     """Normalize one Greenhouse board's job listing.
 
-    Greenhouse's listing has no workplace type, employment type or pay, and no
-    separate "About the company" field, so those stay empty here (ADR-0005).
+    Greenhouse's listing has no workplace type, employment type, or separate
+    "About the company" field, so those stay empty here (ADR-0005). Pay is there
+    when the company publishes it, but never says yearly or hourly (ADR-0006f).
 
     Args:
-        payload: The decoded JSON of ``GET /v1/boards/{token}/jobs?content=true``.
+        payload: The decoded JSON of
+            ``GET /v1/boards/{token}/jobs?content=true&pay_transparency=true``.
         board_token: The board's token, from the seed list.
         company: The company's display name, used when a job has no
             ``company_name``.
@@ -66,5 +78,20 @@ def _to_posting(
         updated_at=job.updated_at,
         description_html=html,
         description_text=html_to_text(html),
+        compensation=tuple(_compensation(pay) for pay in job.pay_input_ranges or ()),
         retrieved_at=retrieved_at,
     )
+
+
+def _compensation(pay: GreenhousePayRange) -> CompensationRange:
+    return CompensationRange(
+        kind="salary",
+        currency=pay.currency_type,
+        min_amount=_from_cents(pay.min_cents),
+        max_amount=_from_cents(pay.max_cents),
+        summary=pay.title,
+    )
+
+
+def _from_cents(cents: int | None) -> Decimal | None:
+    return None if cents is None else Decimal(cents) / 100

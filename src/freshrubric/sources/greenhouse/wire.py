@@ -1,4 +1,7 @@
-"""Models of the Greenhouse Job Board API payload, as returned with ``content=true``."""
+"""Models of the Greenhouse Job Board API payload.
+
+As returned with ``content=true&pay_transparency=true``.
+"""
 
 from pydantic import AwareDatetime, HttpUrl
 
@@ -23,8 +26,17 @@ class GreenhouseOffice(WireModel):
     location: str | None = None
 
 
+class GreenhousePayRange(WireModel):
+    """One pay range. Amounts are in cents, with no pay period given."""
+
+    min_cents: int | None = None
+    max_cents: int | None = None
+    currency_type: str | None = None
+    title: str | None = None
+
+
 class GreenhouseJob(WireModel):
-    """One job, as listed by ``GET /v1/boards/{token}/jobs?content=true``."""
+    """One job, as listed by ``GET /v1/boards/{token}/jobs``."""
 
     id: int
     title: str
@@ -36,6 +48,7 @@ class GreenhouseJob(WireModel):
     first_published: AwareDatetime | None = None
     updated_at: AwareDatetime | None = None
     content: str = ""
+    pay_input_ranges: tuple[GreenhousePayRange, ...] | None = None
 
 
 class GreenhouseJobsPayload(WireModel):
