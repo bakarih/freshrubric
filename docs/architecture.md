@@ -2,7 +2,7 @@
 
 What each part of freshrubric is, why it's shaped this way, and how the pieces fit. [ADR-0001](adr/0001-reality-grounding-layer.md) and [ADR-0002](adr/0002-drift-detection-agent-swarm.md) are the authoritative decision records; this doc is the guided tour.
 
-> **Status:** mostly design. Of everything below, only fetching from the job boards (M2) and the normalize step (M1) in section 2 are built, and nothing runs them on a schedule yet. See the [roadmap](roadmap.md).
+> **Status:** mostly design. Of everything below, only the first half of section 2 is built: fetching from the job boards (M2), the normalize step (M1), and saving raw and normalized postings (M3). They run from a local command, not yet on a schedule or on Azure. See the [roadmap](roadmap.md).
 
 ## 1. Where this sits
 
@@ -61,6 +61,7 @@ flowchart TD
 - **Three sources** (Greenhouse, Lever, Ashby), all sanctioned public APIs, not scraping (ADR-0001a).
 - **Normalize at the edge:** each source maps to one schema, so a fourth job board only touches ingestion.
 - **Culture context, not just requirements:** primarily the "About [Company]" section in postings; secondarily a guardrailed fetch of the company's own careers page (ADR-0001h).
+- **Closed jobs are marked, not deleted** (ADR-0007b): the indexer drops them from search, and the history stays for drift detection.
 - **Citations in the output:** they're what make "grounded" verifiable instead of a claim.
 - **A retrieve-only path:** a caller that keeps its own prompts, such as SpectrumHire, can ask for the postings alone, each with a stable id to cite (ADR-0005e).
 

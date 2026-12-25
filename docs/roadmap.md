@@ -2,7 +2,7 @@
 
 Milestones are sequenced so work is never blocked waiting on Azure: The build work in M0–M3 needs no Azure account. Azure OpenAI no longer needs an access request for standard use, but it does need model quota in the chosen region, and a new subscription may have to request it. M0–M3 cover that lead time.
 
-**Current status: M1 and M2 are done; one M0 item is still open.** The common `JobPosting` model and the Greenhouse, Lever and Ashby normalizers are in the repo, tested offline with a 100% coverage gate ([ADR-0005](adr/0005-posting-model-and-test-policy.md)). Clients for the three job boards fetch the companies in the seed list, and a required CI job checks one real board per provider on every PR ([ADR-0006](adr/0006-http-client-and-live-fetch.md)). M3, the local pipeline, is in progress ([ADR-0007](adr/0007-storage-layout-and-local-pipeline.md)). Nothing is deployed. Still open from M0: confirming Azure OpenAI quota, which M6 needs.
+**Current status: M1, M2 and M3 are done; one M0 item is still open.** The common `JobPosting` model and the Greenhouse, Lever and Ashby normalizers are in the repo, tested offline with a 100% coverage gate ([ADR-0005](adr/0005-posting-model-and-test-policy.md)). Clients for the three job boards fetch the companies in the seed list, and a required CI job checks one real board per provider on every PR ([ADR-0006](adr/0006-http-client-and-live-fetch.md)). `freshrubric ingest` runs them over the whole seed list and saves what changed, to a folder or to Blob Storage, tested against Azurite ([ADR-0007](adr/0007-storage-layout-and-local-pipeline.md)). Next is M4, the Azure foundation, which needs an Azure subscription. Nothing is deployed. Still open from M0: confirming Azure OpenAI quota, which M6 needs.
 
 ## Base pipeline (ADR-0001)
 
@@ -11,7 +11,7 @@ Milestones are sequenced so work is never blocked waiting on Azure: The build wo
 | M0 | Repo, license, CI skeleton; decide coding style and linting in planning; confirm Azure OpenAI quota | Nothing, except an Azure subscription for the quota check | In progress: conventions, hosting, scaffolding, CI and agent rules in place; Azure OpenAI quota check pending |
 | M1 | `JobPosting` schema + normalizers (TDD, fixtures); decisions in [ADR-0005](adr/0005-posting-model-and-test-policy.md) | Nothing | Done (2026-12-11) |
 | M2 | HTTP client layer: real Greenhouse, Lever, Ashby calls; decisions in [ADR-0006](adr/0006-http-client-and-live-fetch.md) | Nothing | Done (2026-12-25) |
-| M3 | Local pipeline + Azurite (Blob emulator); decisions in [ADR-0007](adr/0007-storage-layout-and-local-pipeline.md) | Nothing | In progress (planned 2026-12-25) |
+| M3 | Local pipeline + Azurite (Blob emulator); decisions in [ADR-0007](adr/0007-storage-layout-and-local-pipeline.md) | Nothing | Done (2026-12-25) |
 | M4 | Azure foundation via Bicep (Storage, AI Search, App Insights) | Azure subscription | Not started |
 | M5 | Ingestion wired to real Blob + AI Search indexer, with the closed-job rule set before its first run (ADR-0007b); careers-page fetch with guardrails | Azure subscription | Not started |
 | M6 | LangChain RAG generation with citations, job description generator first | Azure OpenAI quota | Not started |
@@ -19,7 +19,7 @@ Milestones are sequenced so work is never blocked waiting on Azure: The build wo
 | M8 | CI/CD deploy pipeline + nightly live tests | Azure OpenAI quota | Not started |
 | M9 | Extend to rubric and interview-prep generators; SpectrumHire integration through the retrieve endpoint (its Interview Plan Builder's grounding slot); BDD capstone; README polish | Azure OpenAI quota | Not started |
 
-By the end of M3 there's a demoable local CLI that fetches real postings and writes normalized JSON, before any cloud dependency exists.
+Since M3 there's a demoable local CLI, `uv run freshrubric ingest`, that fetches real postings and writes normalized JSON, with no cloud dependency.
 
 ## Drift-detection agent swarm (ADR-0002)
 
