@@ -11,8 +11,9 @@ from pathlib import Path
 
 import pytest
 
-# Keep in step with the service container in .github/workflows/ci.yml.
-AZURITE_VERSION = "3.38.0"
+# Azurite and everything it installs, pinned by the lockfile in this folder.
+AZURITE_FOLDER = Path(__file__).parent / "azurite"
+AZURITE_OPTIONS = ("--inMemoryPersistence", "--silent", "--disableTelemetry")
 AZURITE_PORT = 10000
 AZURITE_START_SECONDS = 60
 
@@ -28,22 +29,17 @@ def azurite(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
     """Give a connection string for Azurite, the local Blob Storage emulator.
 
     An Azurite that's already running is used and left running, as in CI. If there
-    is none, a pinned version is started through ``npx`` and stopped afterwards
-    (ADR-0007e). The first start downloads it.
+    is none, the locked version is started and stopped afterwards (ADR-0007e). The
+    first start installs it.
     """
     connection_string = "UseDevelopmentStorage=true"
     if _azurite_is_up():
         yield connection_string
         return
-    npx = shutil.which("npx")
-    if npx is None:
-        pytest.fail("the storage tests need Azurite: install Node, or start it first")
     log = tmp_path_factory.mktemp("azurite") / "azurite.log"
-    package = f"azurite@{AZURITE_VERSION}"
-    options = ["--inMemoryPersistence", "--silent"]
     with log.open("wb") as output:
         process = subprocess.Popen(  # noqa: S603 - fixed arguments, no shell
-            [npx, "--yes", "--package", package, "azurite-blob", *options],
+            [_installed_azurite(), *AZURITE_OPTIONS],
             stdout=output,
             stderr=subprocess.STDOUT,
             start_new_session=True,
@@ -52,10 +48,28 @@ def azurite(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
             _wait_until_up(process, log)
             yield connection_string
         finally:
-            # npx runs Azurite as a child, so stop the whole group.
             if process.poll() is None:
                 os.killpg(process.pid, signal.SIGTERM)
                 process.wait(timeout=10)
+
+
+def _installed_azurite() -> Path:
+    """Install Azurite exactly as locked, unless that's already done."""
+    program = AZURITE_FOLDER / "node_modules/.bin/azurite-blob"
+    installed = AZURITE_FOLDER / "node_modules/.package-lock.json"
+    locked = AZURITE_FOLDER / "package-lock.json"
+    if installed.exists() and installed.stat().st_mtime >= locked.stat().st_mtime:
+        return program
+    npm = shutil.which("npm")
+    if npm is None:
+        pytest.fail("the storage tests need Azurite: install Node, or start it first")
+    subprocess.run(  # noqa: S603 - fixed arguments, no shell
+        [npm, "ci", "--ignore-scripts", "--no-audit", "--no-fund"],
+        cwd=AZURITE_FOLDER,
+        check=True,
+        capture_output=True,
+    )
+    return program
 
 
 def _wait_until_up(process: subprocess.Popen[bytes], log: Path) -> None:

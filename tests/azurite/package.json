@@ -1,0 +1,8 @@
+{
+  "name": "freshrubric-test-azurite",
+  "private": true,
+  "description": "Pins Azurite, the Blob Storage emulator, and everything it installs (ADR-0007e).",
+  "dependencies": {
+    "azurite": "3.38.0"
+  }
+}

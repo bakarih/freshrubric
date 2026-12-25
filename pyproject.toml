@@ -30,6 +30,13 @@ dev = [
 requires = ["uv_build>=0.13.1,<0.15"]
 build-backend = "uv_build"
 
+# A new release has to be 7 days old before it can enter uv.lock, so a hijacked one
+# is likely to be caught first (ADR-0003e). For an urgent security fix, exempt that
+# one package: exclude-newer-package = { name = false }
+[tool.uv]
+required-version = ">=0.9.17"
+exclude-newer = "7 days"
+
 [tool.ruff.lint]
 select = [
     "E",   # pycodestyle errors

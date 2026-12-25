@@ -79,3 +79,4 @@ No Azure account or secret is involved.
 - **2026-12-25, while building M3:**
   - The `closed` metadata is always present, as `true` or `false`. Azure's indexer needs an explicit "not deleted" value to bring a reopened job back, so clearing it isn't enough (ADR-0007b).
   - A board where every posting is unreadable counts as failed, even on a first run. Otherwise it would look like a success that saved nothing (ADR-0007b).
+- **2026-12-25:** local tests no longer start Azurite through `npx`, which pinned Azurite but not the packages it installs. It now runs from a lockfile in `tests/azurite/` (ADR-0007e).

@@ -93,3 +93,7 @@ CI grows with the milestones:
 - Hook versions and CI versions come from the same lockfile, except gitleaks, whose pinned release in `.pre-commit-config.yaml` is bumped separately.
 - A single Python version in CI means a runtime upgrade is a deliberate version bump, tested once.
 - The CI growth table is a plan, not a commitment of shape: each row still goes through planning when its milestone arrives.
+
+## Later notes
+
+- **2026-12-25, adding to ADR-0003e:** a new release has to be 7 days old before it can enter a lockfile. This followed a run of hijacked PyPI releases in December 2026, most of them caught quickly. uv, npm and Dependabot each enforce it. Dependabot's security updates don't wait, and one package can be exempted for an urgent fix. Tools from npm follow the same rules as Python packages: locked with checksums, and no install scripts. GitHub's vulnerability alerts and security update PRs are on.
