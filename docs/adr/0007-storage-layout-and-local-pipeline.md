@@ -73,3 +73,9 @@ No Azure account or secret is involved.
 - State is a second record of what's stored. If it's lost, the next run rewrites every open posting, and jobs that closed in the meantime have to be found from the raw files.
 - Running the tests locally now needs Node as well as uv.
 - How the deployed app signs in to Blob Storage without a stored key is decided at M4.
+
+## Later notes
+
+- **2026-12-25, while building M3:**
+  - The `closed` metadata is always present, as `true` or `false`. Azure's indexer needs an explicit "not deleted" value to bring a reopened job back, so clearing it isn't enough (ADR-0007b).
+  - A board where every posting is unreadable counts as failed, even on a first run. Otherwise it would look like a success that saved nothing (ADR-0007b).
