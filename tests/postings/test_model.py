@@ -160,4 +160,5 @@ def test_skipped_posting_records_why() -> None:
     skipped = SkippedPosting(source_id=None, reason="missing id")
     result = NormalizeResult(postings=(make(),), skipped=(skipped,))
     assert result.skipped[0].reason == "missing id"
+    assert not result.skipped[0].deliberate
     assert result.postings[0].id == "greenhouse:acme:101"

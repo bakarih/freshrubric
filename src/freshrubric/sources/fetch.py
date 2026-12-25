@@ -29,6 +29,47 @@ _SOURCES: Final[Mapping[Board, _Source]] = {
 }
 
 
+def fetch_payload(seed: Seed, client: httpx.Client) -> object:
+    """Fetch one seed's board, without normalizing it.
+
+    Args:
+        seed: The company to fetch.
+        client: The client from ``build_client``.
+
+    Returns:
+        The decoded payload, ready for ``normalize_payload``.
+
+    Raises:
+        FetchError: If the board gave no usable payload.
+    """
+    return _SOURCES[seed.board].fetch(client, seed.board_token)
+
+
+def normalize_payload(
+    seed: Seed, payload: object, *, retrieved_at: datetime
+) -> NormalizeResult:
+    """Normalize a payload from ``fetch_payload``.
+
+    Args:
+        seed: The company the payload came from.
+        payload: The board's decoded payload.
+        retrieved_at: When the fetch happened, stored on every posting.
+
+    Returns:
+        The postings that normalized, plus the ones skipped and why.
+
+    Raises:
+        pydantic.ValidationError: If the payload's top level isn't what the
+            board normally sends.
+    """
+    return _SOURCES[seed.board].normalize(
+        payload,
+        board_token=seed.board_token,
+        company=seed.company,
+        retrieved_at=retrieved_at,
+    )
+
+
 def fetch_board(
     seed: Seed, client: httpx.Client, *, retrieved_at: datetime
 ) -> NormalizeResult:
@@ -47,10 +88,5 @@ def fetch_board(
         pydantic.ValidationError: If the payload's top level isn't what the
             board normally sends.
     """
-    source = _SOURCES[seed.board]
-    return source.normalize(
-        source.fetch(client, seed.board_token),
-        board_token=seed.board_token,
-        company=seed.company,
-        retrieved_at=retrieved_at,
-    )
+    payload = fetch_payload(seed, client)
+    return normalize_payload(seed, payload, retrieved_at=retrieved_at)
