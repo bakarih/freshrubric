@@ -49,3 +49,21 @@ Search and generation show one result per company and title, and say how many mo
 - The prompt is public, because the repo is.
 - Short quotes from postings are shown to the person who runs the command, with a link to the posting. None are stored in the repo.
 - Rubrics and interview prep (M9) can reuse the source selection, the citation check and the eval.
+
+## Later notes
+
+**2026-12-26, first eval, 14 of the 16 roles.** It stopped early to stay under the day's token limit (ADR-0010).
+
+| Measure | Result |
+|---|---|
+| Sources that fit the role | 89 of 112 (79%) |
+| Lines that passed the checks the first time | 135 of 215 (63%) |
+| Lines left out in the end | 38, so 177 were kept |
+| Lines from the most cited posting, on average | 33% |
+| Longest run of words copied from a posting | 14 words |
+| Cost | about $0.32, or 2 cents a role |
+
+- **All 14 roles got a job description.**
+- **The weakest were AI engineer and AI architect,** with 3 of 8 sources that fit, and data scientist, with 5 of 8. Those three lost 20 of the 38 lines.
+- **The 63% mixes two checks:** quotes that weren't found, and lines over the limit of 4 per posting. The eval doesn't separate them yet.
+- **A full run uses about 330,000 tokens,** two thirds of the chat model's daily limit.

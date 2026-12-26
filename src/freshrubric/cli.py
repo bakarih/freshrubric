@@ -322,7 +322,7 @@ def _build_parser() -> argparse.ArgumentParser:
         description=(
             "Write a job description for each role in a fixed list and measure the "
             f"results. Needs {SEARCH_URL_VARIABLE} and {OPENAI_URL_VARIABLE}. Costs "
-            "about 25 cents."
+            "about 40 cents."
         ),
     )
     return parser
