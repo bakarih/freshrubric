@@ -137,7 +137,9 @@ resource openAi 'Microsoft.CognitiveServices/accounts@2026-11-01' = {
   resource chat 'deployments' = {
     name: 'gpt-5.4-mini'
     sku: {
-      name: 'GlobalStandard'
+      // Runs only in US data centers. New subscriptions had no quota for the global
+      // type, which costs 10% less.
+      name: 'DataZoneStandard'
       // Thousands of tokens a minute (ADR-0010a).
       capacity: 50
     }
