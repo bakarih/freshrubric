@@ -29,6 +29,7 @@ class Match:
         url: The public posting page.
         more_locations: Where the company's other postings with this title are, among
             the entries that were read.
+        description: The description as plain text, when it was asked for.
     """
 
     id: str
@@ -37,6 +38,7 @@ class Match:
     locations: tuple[str, ...]
     url: str
     more_locations: tuple[str, ...] = ()
+    description: str = ""
 
 
 class PostingsService(Protocol):
@@ -63,6 +65,7 @@ def search(
     *,
     company: str | None = None,
     top: int = 10,
+    with_descriptions: bool = False,
 ) -> tuple[Match, ...]:
     """Find open jobs by words and by meaning.
 
@@ -73,6 +76,7 @@ def search(
         text: What to look for.
         company: Only show this company's jobs. It has to match exactly.
         top: How many matches to give at most.
+        with_descriptions: Fetch the descriptions too, which are much larger.
 
     Returns:
         The best matches, best first.
@@ -88,7 +92,7 @@ def search(
         found = postings.search(
             text,
             filter=f"company eq '{escaped}'" if escaped else None,
-            select=list(_SHOWN),
+            select=[*_SHOWN, *(["description_text"] if with_descriptions else [])],
             top=top * _ENTRIES_PER_MATCH,
             vector_queries=[by_meaning],
         )
@@ -116,4 +120,5 @@ def _group(found: Iterable[dict[str, Any]]) -> Iterator[Match]:
             locations=tuple(best["locations"]),
             url=best["url"],
             more_locations=tuple(p for p in others if p not in best["locations"]),
+            description=best.get("description_text") or "",
         )
