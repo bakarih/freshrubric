@@ -72,7 +72,7 @@ No Azure account or secret is involved.
 The free search tier holds about 5,000 postings at today's size, and three of the new companies post more than 600 jobs each. So a run keeps 250 postings from each board: the newest, taking turns between departments so that one large team doesn't crowd out the rest.
 
 - **A posting over the limit is left out on purpose,** so it leaves search the way an unlisted one does (ADR-0007b). Its `closed_at` then means "no longer kept", not always "taken down". The raw response still holds it.
-- **Eighteen companies at the limit would be 4,500 postings,** which fits. Past about 20, the limit has to drop, or the search tier has to change.
+- **On the day it was added, 18 companies kept 3,455 of their 5,760 postings.** All 18 at the limit would be 4,500, which still fits. Past about 20 at the limit, the limit has to drop, or the search tier has to change.
 
 ## Consequences
 

@@ -1,3 +1,4 @@
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -11,6 +12,7 @@ from freshrubric import cli
 from freshrubric.generate.writer import Writer
 from freshrubric.search.clients import SearchClients
 from freshrubric.search.keys import OpenAIConnection
+from freshrubric.seeds import load_seeds
 from freshrubric.sources.http import build_client
 from freshrubric.storage import BlobStore, FolderStore
 from tests.generate.fakes import FakeModel, draft, line
@@ -22,6 +24,7 @@ BODIES = {
     "api.lever.co": FIXTURES / "lever/postings.json",
     "api.ashbyhq.com": FIXTURES / "ashby/job_board.json",
 }
+EVERY_COMPANY = sorted(seed.board_token for seed in load_seeds())
 ENV = "AZURE_STORAGE_CONNECTION_STRING"
 URL_ENV = "AZURE_STORAGE_ACCOUNT_URL"
 SEARCH_ENV = {
@@ -60,17 +63,10 @@ def test_ingest_saves_every_company_to_the_data_folder(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert cli.main(["ingest"]) == 0
-    assert folders(tmp_path / "data") == [
-        "airbnb",
-        "ashby",
-        "gitlab",
-        "linear",
-        "palantir",
-        "stripe",
-    ]
+    assert folders(tmp_path / "data") == EVERY_COMPANY
     lines = capsys.readouterr().out.splitlines()
     assert lines[0].split() == ["Stripe", "3", "new"]
-    assert len(lines) == 7
+    assert len(lines) == len(EVERY_COMPANY) + 1
     assert lines[-1] == "Saved to data"
 
 
@@ -79,7 +75,7 @@ def test_out_picks_another_folder(
 ) -> None:
     out = tmp_path / "elsewhere"
     assert cli.main(["ingest", "--out", str(out)]) == 0
-    assert len(folders(out)) == 6
+    assert folders(out) == EVERY_COMPANY
     assert not (tmp_path / "data").exists()
     assert f"Saved to {out}" in capsys.readouterr().out
 
@@ -128,10 +124,10 @@ def test_a_failed_board_is_reported_and_the_rest_saved(
 ) -> None:
     boards.add("palantir")
     assert cli.main(["ingest"]) == 1
-    assert len(folders(tmp_path / "data")) == 5
+    assert folders(tmp_path / "data") == [c for c in EVERY_COMPANY if c != "palantir"]
     captured = capsys.readouterr()
-    assert "Palantir  FAILED:" in captured.out
-    assert "1 of 6 boards failed" in captured.err
+    assert re.search("Palantir +FAILED:", captured.out)
+    assert f"1 of {len(EVERY_COMPANY)} boards failed" in captured.err
 
 
 def test_blob_saves_to_the_account_in_the_environment(
