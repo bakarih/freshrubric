@@ -1,11 +1,12 @@
 # Azure infrastructure
 
-freshrubric's Azure resources, described in Bicep. The reasons are in [ADR-0008](../docs/adr/0008-azure-foundation.md).
+freshrubric's Azure resources, described in Bicep. The reasons are in [ADR-0008](../docs/adr/0008-azure-foundation.md), and [ADR-0010](../docs/adr/0010-spending-shutoff.md) for the shutoff.
 
 | File | What it holds |
 |---|---|
-| `main.bicep` | The resource group and the monthly budget |
+| `main.bicep` | The resource group, the monthly budget and the daily token limits |
 | `resources.bicep` | Storage, AI Search, Azure OpenAI for embeddings, logs, and the deployer's roles |
+| `shutoff.bicep` | Pauses every AI model when a daily token limit or the budget is reached |
 | `main.bicepparam` | Settings. Personal values are read from the environment |
 | `bicepconfig.json` | Lint rules, set to fail the build |
 
@@ -64,6 +65,20 @@ Then search the open jobs:
 
 ```bash
 uv run freshrubric search "backend engineer"
+```
+
+## If the models get paused
+
+An email says which limit was reached. Searching and indexing fail until the models are resumed.
+
+1. Find out what used the tokens. Runs of `index run` and `search` are the only things that should.
+2. Wait until the last 24 hours are back under the limit. Before that, the alert pauses the models again.
+3. Deploy again, as above. That resumes them.
+
+To see whether they're paused:
+
+```bash
+az rest --method get --url "https://management.azure.com$AZURE_OPENAI_ACCOUNT_ID/deployments?api-version=2026-11-01" --query "value[].{model: name, state: properties.deploymentState}" --output table
 ```
 
 ## Remove everything
