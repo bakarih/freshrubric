@@ -62,3 +62,12 @@ The shutoff is triggered for real with a very low limit, and the time it takes i
 - **It only covers Azure OpenAI.** Everything else is on free or near-free tiers, by design.
 - The budget path can only be tested with a test message, because real spending can't be faked.
 - Raising a daily limit is a template change, with a preview and the maintainer's yes (ADR-0008e).
+
+## Later notes
+
+**2026-12-26 (UTC), first live tests** on the embeddings model, with the daily limit lowered for the test:
+
+- **Triggered for real:** the model was paused 3 min 43 s after the searches that crossed the limit began. Searches were then refused with HTTP 423.
+- **Resumed too early:** the model was paused again about 9 minutes later.
+- **The repeating alert also repeated its email.** Azure sends one every 5 to 10 minutes while the limit is exceeded. Each limit now has two alerts: one repeats the pause, and one emails once. In the test, two pauses 10 minutes apart came with one email alert.
+- **The budget path is still untested.** Azure refuses test messages on a free trial ("Free subscription not supported"), so that waits for the upgrade. The budget starts the same alert group as the token alert, which worked every time.
