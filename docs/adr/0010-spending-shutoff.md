@@ -78,3 +78,5 @@ The shutoff is triggered for real with a very low limit, and the time it takes i
 - **The pause spreads slowly for this model.** Azure said "Paused" at once, but the first refusals came about 5 minutes later. After 11 minutes about 1 call in 5 still got through, and it took 18 minutes until every call was refused. Microsoft's docs don't mention the delay.
 - **What that can cost:** about 23 minutes at the per-minute limit, or about $6 if every token were output. The limit applies whether the model is paused or not.
 - **Azure's "Paused" isn't proof.** To check a shutoff, call the model.
+- **The budget path works.** After the upgrade, Azure accepted a budget test message, and both models were marked paused within 7 seconds.
+- **Resuming is slow too:** about 14 minutes until every chat call worked. A few refusals can still turn up after that.
