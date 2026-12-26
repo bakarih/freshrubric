@@ -63,6 +63,8 @@ After each `ingest`, index what changed. The free search tier wants about 3 minu
 uv run freshrubric index run
 ```
 
+Once the lookup service is published, both happen by themselves every night: the job boards at 06:00 UTC, the index at 07:00. The commands still work in between. If the index was built before that schedule existed, run `index setup` once more to add it.
+
 Then search the open jobs:
 
 ```bash
@@ -102,7 +104,7 @@ Running that again replaces the keys, and callers stop working until they have t
 az functionapp keys list --resource-group rg-freshrubric-dev --name "$FRESHRUBRIC_APP" --query 'functionKeys."spectrumhire-staging"' --output tsv | <command that stores a secret>
 ```
 
-Check it. Without a key the answer is `401`. With one it's `200`, or `503` until a refresh has recorded when it last checked the job boards.
+Check it. Without a key the answer is `401`. With one it's `200`, or `503` until the first nightly refresh.
 
 ```bash
 export FRESHRUBRIC_URL=$(az deployment sub show --name freshrubric --query properties.outputs.appUrl.value --output tsv)
@@ -125,6 +127,16 @@ To see whether they're paused:
 ```bash
 az rest --method get --url "https://management.azure.com$AZURE_OPENAI_ACCOUNT_ID/deployments?api-version=2026-11-01" --query "value[].{model: name, state: properties.deploymentState}" --output table
 ```
+
+## If the nightly refresh fails
+
+An email arrives when boards have failed two nights in a row, and every night after that until they work. It also arrives straight away if the app can't use the storage account. To see which board and why, open the Application Insights resource in the Azure portal, choose Logs, and run:
+
+```kusto
+traces | where timestamp > ago(3d) and message contains " failed: " | project timestamp, message
+```
+
+A company that has moved to another job board fails every night. Take it out of the seed list, or fix its entry. Until then its last good postings stay in search.
 
 ## Remove everything
 

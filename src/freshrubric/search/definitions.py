@@ -4,6 +4,7 @@ An indexer reads each stored posting from Blob Storage, a skillset turns the sta
 its text into a vector, and the index holds both.
 """
 
+from datetime import UTC, datetime, timedelta
 from typing import Final
 
 from azure.search.documents.indexes.models import (
@@ -15,6 +16,7 @@ from azure.search.documents.indexes.models import (
     HnswAlgorithmConfiguration,
     IndexingParameters,
     IndexingParametersConfiguration,
+    IndexingSchedule,
     InputFieldMappingEntry,
     OutputFieldMappingEntry,
     SearchableField,
@@ -44,6 +46,9 @@ _EMBEDDED_CHARACTERS: Final = 7500
 _VECTOR_PROFILE: Final = "vectors"
 _VECTOR_ALGORITHM: Final = "hnsw"
 _VECTORIZER: Final = "azure-openai"
+# 07:00 UTC, an hour after the job boards are checked (ADR-0012f). A date in the past
+# only sets the time of day.
+_FIRST_NIGHT: Final = datetime(2027, 1, 1, 7, tzinfo=UTC)
 # Title and company come first, so there's text to embed without a description.
 _EMBEDDED_TEXT: Final = (
     "=$(/document/title) + '\n' + $(/document/company) + '\n' + "
@@ -182,7 +187,7 @@ def build_skillset(openai: OpenAIConnection) -> SearchIndexerSkillset:
 
 
 def build_indexer() -> SearchIndexer:
-    """Describe the indexer. It has no schedule: a command runs it (ADR-0009d).
+    """Describe the indexer. It runs every night, and a command can too (ADR-0012f).
 
     Returns:
         The indexer definition.
@@ -192,6 +197,7 @@ def build_indexer() -> SearchIndexer:
         data_source_name=NAME,
         skillset_name=NAME,
         target_index_name=NAME,
+        schedule=IndexingSchedule(interval=timedelta(days=1), start_time=_FIRST_NIGHT),
         parameters=IndexingParameters(
             # One bad posting mustn't keep the others out. Failures are reported.
             max_failed_items=-1,

@@ -8,7 +8,6 @@ from typing import Any
 import pytest
 
 from freshrubric.contract import Awake, Failure, Found
-from freshrubric.refresh import record_check
 from freshrubric.retrieve.answer import Backend, Desk
 from freshrubric.search.errors import SearchError
 from freshrubric.storage import FolderStore, StorageError
@@ -38,7 +37,8 @@ class World:
         self.sign_ins = 0
         self.sign_in_fails: Exception | None = None
         self.desk = Desk(self.connect)
-        record_check(self.store, CHECKED)
+        record = json.dumps({"checked_at": CHECKED.isoformat()})
+        self.store.write("state/refresh.json", record.encode())
 
     def connect(self) -> Backend:
         self.sign_ins += 1

@@ -4,6 +4,7 @@ param tags object
 param postingsAccountName string
 param searchServiceName string
 param insightsName string
+param emailGroupId string
 
 // Storage and app names are unique across all of Azure, so they get a suffix.
 var suffix = uniqueString(resourceGroup().id)
@@ -196,6 +197,45 @@ resource logWriter 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
     principalId: app.identity.principalId
     principalType: 'ServicePrincipal'
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', monitoringMetricsPublisher)
+  }
+}
+
+// The nightly refresh only fails on its second bad night in a row, or when it can't
+// use the storage account (ADR-0012f). Lookups never raise an error, so they can't
+// set this off.
+resource refreshFailed 'Microsoft.Insights/metricAlerts@2018-03-01' = {
+  name: 'alert-refresh-failed'
+  location: 'global'
+  tags: tags
+  properties: {
+    description: 'The nightly refresh of the job postings is failing. infra/README.md says what to look at.'
+    enabled: true
+    severity: 2
+    scopes: [insights.id]
+    evaluationFrequency: 'PT30M'
+    windowSize: 'PT1H'
+    autoMitigate: true
+    criteria: {
+      'odata.type': 'Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria'
+      allOf: [
+        {
+          criterionType: 'StaticThresholdCriterion'
+          name: 'errors'
+          metricNamespace: 'microsoft.insights/components'
+          metricName: 'exceptions/count'
+          timeAggregation: 'Count'
+          operator: 'GreaterThan'
+          threshold: 0
+          // Azure doesn't know this metric until the app's first error.
+          skipMetricValidation: true
+        }
+      ]
+    }
+    actions: [
+      {
+        actionGroupId: emailGroupId
+      }
+    ]
   }
 }
 
