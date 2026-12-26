@@ -88,8 +88,9 @@ graph TB
     FA --> AOAI
     FA -.->|telemetry| AI
 
-    BUDGET["Azure Budget<br/>(~$15-20/mo threshold)"] -->|"80% / 100% alert"| AG["Action Group"]
-    AG -->|"sets TPM quota to 0"| AOAI
+    TOKENS["Token alert<br/>(daily limit per model)"] --> AG["Action Group"]
+    BUDGET["Azure Budget<br/>($20 a month, backup)"] -->|"100%"| AG
+    AG -->|"Logic App pauses the models"| AOAI
     AG -->|"email"| NOTIFY["Notification"]
 
     style BUDGET fill:#5c2d2d,color:#fff
@@ -97,7 +98,7 @@ graph TB
 
 **Why Bicep + GitHub Actions:** standing an environment up reproducibly from code, and tearing it down cleanly to control cost, is the real skill, not clicking through the portal once.
 
-**A real cost ceiling (ADR-0001g):** Azure Budgets only alert; they don't stop consumption. Two independent layers do: a low Azure OpenAI tokens-per-minute quota from day one (caps burn rate), and budget automation that sets that quota to 0 near the threshold (caps total spend). Everything else is free or near-free at this scale by design.
+**A real cost ceiling ([ADR-0010](adr/0010-spending-shutoff.md)):** Azure Budgets only alert; they don't stop consumption. Two layers do: a low tokens-per-minute limit on every model (caps how fast money is spent), and a daily token limit that pauses the models (caps how much), with the budget as its backup. Everything else is free or near-free at this scale by design.
 
 ## 4. Testing strategy: TDD by default, a thin BDD layer on top
 

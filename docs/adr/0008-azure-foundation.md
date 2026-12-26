@@ -46,7 +46,7 @@ So the storage account has to keep shared-key access on. Nothing else uses it.
 - **A $20 monthly budget** emails at 50%, 80% and 100%.
 - **The automatic shutoff moves from M7 to M6** and has to work before the first Azure OpenAI call. ADR-0001g's design doesn't change, only the timing: once the account is pay-as-you-go, nothing else would stop a runaway bill.
 
-*Amended by [ADR-0009a](0009-search-index.md#adr-0009a-hybrid-search-now-while-the-trial-limits-spending): embeddings may be used before the shutoff exists, but only while the free trial's spending limit is on.*
+*Amended by [ADR-0009a](0009-search-index.md#adr-0009a-hybrid-search-now-while-the-trial-limits-spending): embeddings may be used before the shutoff exists, but only while the free trial's spending limit is on. Amended by [ADR-0010](0010-spending-shutoff.md): a daily token limit is the main trigger, and the models are paused.*
 
 ### ADR-0008e: Deployments are previewed, then approved
 
