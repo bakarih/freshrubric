@@ -9,6 +9,10 @@ role = "AI engineer"
 fits = ["ai engineer", "applied ai", "ai platform", "ai systems", "machine learning"]
 
 [[roles]]
+role = "AI architect"
+fits = ["architect"]
+
+[[roles]]
 role = "forward deployed engineer"
 fits = ["forward deployed", "forward-deployed"]
 
@@ -42,7 +46,7 @@ fits = ["machine learning", "ml ", "ai "]
 
 [[roles]]
 role = "engineering manager"
-fits = ["engineering manager", "manager, engineering", "head of engineering"]
+fits = ["engineering manager", "manager, engineering", "head of engineering", "engineering leader"]
 
 [[roles]]
 role = "someone who finds and hires new people"
@@ -50,11 +54,11 @@ fits = ["recruit", "talent", "sourcer"]
 
 [[roles]]
 role = "lawyer for contracts and privacy"
-fits = ["counsel", "legal", "privacy"]
+fits = ["counsel", "legal", "privacy", "contract"]
 
 [[roles]]
 role = "person who helps customers fix technical problems"
-fits = ["support", "customer", "solutions", "integration"]
+fits = ["support", "customer", "solutions", "integration", "technical account"]
 
 [[roles]]
 role = "marketer who plans campaigns"

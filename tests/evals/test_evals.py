@@ -112,7 +112,7 @@ def test_the_report_adds_everything_up() -> None:
         "Lines whose citation passed the first time: 9 of 10 (90%)",
         "Lines dropped: 1",
         "Longest run of words copied from a posting: 5",
-        "Tokens: 1,000,000 in, 100,000 out, about $1.20 at OpenAI's list prices",
+        "Tokens: 1,000,000 in, 100,000 out, about $1.32 at Azure's prices",
     ]
 
 
@@ -123,8 +123,8 @@ def test_a_report_where_everything_failed_has_no_percentages() -> None:
 
 def test_the_real_list_of_roles_loads() -> None:
     roles = load_roles()
-    assert len(roles) == 15
-    assert len({role.role for role in roles}) == 15
+    assert len(roles) == 16
+    assert len({role.role for role in roles}) == 16
 
 
 @pytest.mark.parametrize(
