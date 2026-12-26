@@ -60,6 +60,12 @@ After each `ingest`, index what changed. The free search tier wants about 3 minu
 uv run freshrubric index run
 ```
 
+Then search the open jobs:
+
+```bash
+uv run freshrubric search "backend engineer"
+```
+
 ## Remove everything
 
 Deletes all stored postings as well.

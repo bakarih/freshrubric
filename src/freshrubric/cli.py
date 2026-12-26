@@ -14,10 +14,12 @@ from azure.identity import AzureCliCredential
 
 from freshrubric.pipeline import BoardReport, run
 from freshrubric.search.clients import sign_in
+from freshrubric.search.definitions import NAME as INDEX_NAME
 from freshrubric.search.errors import SearchError
 from freshrubric.search.index import count, set_up
 from freshrubric.search.index import run as run_index
 from freshrubric.search.keys import openai_connection, storage_connection_string
+from freshrubric.search.query import search
 from freshrubric.seeds import Seed, load_seeds
 from freshrubric.sources.http import build_client
 from freshrubric.storage import BlobStore, FolderStore, StorageError, Store
@@ -28,6 +30,7 @@ CONNECTION_STRING_VARIABLE: Final = "AZURE_STORAGE_CONNECTION_STRING"
 SEARCH_URL_VARIABLE: Final = "AZURE_SEARCH_URL"
 STORAGE_ID_VARIABLE: Final = "AZURE_STORAGE_ACCOUNT_ID"
 OPENAI_ID_VARIABLE: Final = "AZURE_OPENAI_ACCOUNT_ID"
+_MOST_MATCHES: Final = 50
 _DEFAULT_FOLDER: Final = Path("data")
 _COUNTS: Final = ("new", "changed", "unchanged", "closed", "reopened", "skipped")
 
@@ -49,6 +52,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if options.command == "index":
             return _index(parser, options)
+        if options.command == "search":
+            return _search(parser, options)
         return _ingest(parser, options)
     except (StorageError, SearchError) as error:
         print(f"Stopped: {' '.join(str(error).split())}", file=sys.stderr)
@@ -122,6 +127,43 @@ def _index(parser: argparse.ArgumentParser, options: argparse.Namespace) -> int:
     return 0
 
 
+def _search(parser: argparse.ArgumentParser, options: argparse.Namespace) -> int:
+    company = None
+    if options.company:
+        companies = {seed.company.casefold(): seed.company for seed in load_seeds()}
+        company = companies.get(options.company.casefold())
+        if not company:
+            parser.error(
+                f"not in the seed list: {options.company}. "
+                f"Choose from: {', '.join(sorted(companies.values()))}"
+            )
+    (url,) = _settings(parser, SEARCH_URL_VARIABLE)
+    postings = sign_in(url, AzureCliCredential()).indexes.get_search_client(INDEX_NAME)
+    matches = search(postings, options.text, company=company, top=options.top)
+    for number, match in enumerate(matches, start=1):
+        print(f"{number}. {match.title} at {match.company}")
+        if match.locations:
+            print(f"   {'; '.join(match.locations)}")
+        print(f"   {match.url}")
+    if not matches:
+        print("No matching jobs")
+    return 0
+
+
+def _some_text(value: str) -> str:
+    if not value.strip():
+        msg = "say what to look for"
+        raise argparse.ArgumentTypeError(msg)
+    return value
+
+
+def _match_count(value: str) -> int:
+    if not value.isdecimal() or not 1 <= int(value) <= _MOST_MATCHES:
+        msg = f"has to be a number from 1 to {_MOST_MATCHES}"
+        raise argparse.ArgumentTypeError(msg)
+    return int(value)
+
+
 def _settings(parser: argparse.ArgumentParser, *names: str) -> tuple[str, ...]:
     values = tuple(os.environ.get(name, "") for name in names)
     if missing := [n for n, value in zip(names, values, strict=True) if not value]:
@@ -180,6 +222,22 @@ def _build_parser() -> argparse.ArgumentParser:
             "Index new and changed postings, and wait until it's done. Needs "
             f"{SEARCH_URL_VARIABLE}."
         ),
+    )
+    find = commands.add_parser(
+        "search",
+        help="find open jobs, by words and by meaning",
+        description=(
+            f"Find open jobs, by words and by meaning. Needs {SEARCH_URL_VARIABLE}."
+        ),
+    )
+    find.add_argument("text", type=_some_text, help='such as "backend engineer"')
+    find.add_argument("--company", metavar="NAME", help="only show this company's jobs")
+    find.add_argument(
+        "--top",
+        type=_match_count,
+        default=10,
+        metavar="N",
+        help="how many jobs to show (default: %(default)s)",
     )
     return parser
 

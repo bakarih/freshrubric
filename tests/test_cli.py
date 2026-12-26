@@ -311,3 +311,57 @@ def test_a_search_error_is_one_line_not_a_traceback(
     error = capsys.readouterr().err
     assert error.startswith("Stopped: the search service address")
     assert error.count("\n") == 1
+
+
+def test_search_prints_each_match(
+    service: FakeService, capsys: pytest.CaptureFixture[str]
+) -> None:
+    job = {"id": "x", "title": "Backend Engineer", "company": "Acme"}
+    service.found = [
+        job | {"locations": ["Oslo", "Remote"], "url": "https://example.com/1"},
+        job | {"locations": [], "url": "https://example.com/2"},
+    ]
+    assert cli.main(["search", "server", "--top", "2"]) == 0
+    assert capsys.readouterr().out.splitlines() == [
+        "1. Backend Engineer at Acme",
+        "   Oslo; Remote",
+        "   https://example.com/1",
+        "2. Backend Engineer at Acme",
+        "   https://example.com/2",
+    ]
+    assert service.searches[0]["top"] == 2
+
+
+def test_search_says_when_nothing_matches(
+    service: FakeService, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert cli.main(["search", "server"]) == 0
+    assert capsys.readouterr().out == "No matching jobs\n"
+
+
+def test_search_finds_the_company_whatever_the_case(service: FakeService) -> None:
+    assert cli.main(["search", "server", "--company", "gitlab"]) == 0
+    assert service.searches[0]["filter"] == "company eq 'GitLab'"
+
+
+@pytest.mark.parametrize(
+    ("arguments", "said"),
+    [
+        (["server", "--company", "acme"], "Palantir"),
+        (["  "], "say what to look for"),
+        (["server", "--top", "0"], "from 1 to 50"),
+        (["server", "--top", "51"], "from 1 to 50"),
+        (["server", "--top", "x"], "from 1 to 50"),
+    ],
+)
+def test_search_refuses_what_it_cannot_do(
+    arguments: list[str],
+    said: str,
+    service: FakeService,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    with pytest.raises(SystemExit) as stopped:
+        cli.main(["search", *arguments])
+    assert stopped.value.code == 2
+    assert said in capsys.readouterr().err
+    assert service.searches == []
