@@ -31,10 +31,13 @@ JOBS = [
 def test_a_role_is_scored_on_sources_citations_copying_and_tokens() -> None:
     service = FakeService()
     service.found = JOBS
-    good = line("Will build APIs in Go", "build APIs in Python")
+    good = [
+        line(text, "build APIs in Python")
+        for text in ("Will build APIs in Go", "Know Python", "Work daily")
+    ]
     bad = line("Lead people", "lead many people")
     model = FakeModel(
-        draft(requirements=[good, good, good, bad]),
+        draft(requirements=[*good, bad]),
         draft(requirements=[line("Run queues", "run our queues", source=2)]),
     )
     [result] = evaluate([BACKEND], service, model.writer())
@@ -46,6 +49,7 @@ def test_a_role_is_scored_on_sources_citations_copying_and_tokens() -> None:
         passed_first=3,
         dropped=0,
         longest_copy=4,
+        most_from_one=3,
         input_tokens=2000,
         output_tokens=200,
     )
@@ -96,6 +100,7 @@ def test_the_report_adds_everything_up() -> None:
         passed_first=9,
         dropped=1,
         longest_copy=5,
+        most_from_one=7,
         input_tokens=1_000_000,
         output_tokens=100_000,
     )
@@ -103,14 +108,24 @@ def test_the_report_adds_everything_up() -> None:
     shown = render_report([good, broken]).splitlines()
     assert shown[0].split() == [
         *("role", "sources", "that", "fit", "lines", "passed"),
-        *("dropped", "longest", "copy"),
+        *("dropped", "most", "from", "one", "longest", "copy"),
     ]
-    assert shown[1].split() == ["backend", "engineer", "6/8", "9/10", "1", "5", "words"]
+    assert shown[1].split() == [
+        "backend",
+        "engineer",
+        "6/8",
+        "9/10",
+        "1",
+        "7/9",
+        "5",
+        "words",
+    ]
     assert shown[2] == "chef: no open jobs match 'chef'"
     assert shown[4:] == [
         "Sources that fit the role: 6 of 8 (75%)",
         "Lines whose citation passed the first time: 9 of 10 (90%)",
         "Lines dropped: 1",
+        "Most lines from one posting, on average: 78%",
         "Longest run of words copied from a posting: 5",
         "Tokens: 1,000,000 in, 100,000 out, about $1.32 at Azure's prices",
     ]

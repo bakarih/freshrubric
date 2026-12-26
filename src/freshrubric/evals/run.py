@@ -1,6 +1,7 @@
 """Try each role against the real model and measure the result (ADR-0011f)."""
 
 import re
+from collections import Counter
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 
@@ -25,6 +26,7 @@ class Result:
         passed_first: How many of those passed the citation check.
         dropped: How many lines were left out in the end.
         longest_copy: The longest run of words that a line shares with a posting.
+        most_from_one: How many of the final lines cite the most cited posting.
         input_tokens: The tokens sent to the model.
         output_tokens: The tokens the model wrote.
         error: Why there's no job description, if there isn't one.
@@ -37,6 +39,7 @@ class Result:
     passed_first: int = 0
     dropped: int = 0
     longest_copy: int = 0
+    most_from_one: int = 0
     input_tokens: int = 0
     output_tokens: int = 0
     error: str | None = None
@@ -79,6 +82,7 @@ def evaluate(
             passed_first=lines - written.failed_first,
             dropped=written.dropped,
             longest_copy=max(longest_copy(claim.text, sources) for claim in claims),
+            most_from_one=max(Counter(claim.source for claim in claims).values()),
             input_tokens=written.input_tokens,
             output_tokens=written.output_tokens,
         )

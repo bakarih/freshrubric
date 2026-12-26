@@ -23,7 +23,7 @@ def render_report(results: Sequence[Result]) -> str:
     width = max(len(result.role) for result in results) + 2
     rows = [
         f"{'role':<{width}}{'sources that fit':<18}{'lines passed':<14}"
-        f"{'dropped':<9}longest copy"
+        f"{'dropped':<9}{'most from one':<15}longest copy"
     ]
     for r in results:
         if r.error:
@@ -32,7 +32,7 @@ def render_report(results: Sequence[Result]) -> str:
         fit, passed = f"{r.fitting}/{r.sources}", f"{r.passed_first}/{r.lines}"
         rows.append(
             f"{r.role:<{width}}{fit:<18}{passed:<14}{r.dropped:<9}"
-            f"{r.longest_copy} words"
+            f"{f'{r.most_from_one}/{r.lines - r.dropped}':<15}{r.longest_copy} words"
         )
     tokens_in = sum(r.input_tokens for r in results)
     tokens_out = sum(r.output_tokens for r in results)
@@ -41,11 +41,14 @@ def render_report(results: Sequence[Result]) -> str:
     passed_first = _share(
         sum(r.passed_first for r in results), sum(r.lines for r in results)
     )
+    shares = [r.most_from_one / (r.lines - r.dropped) for r in results if r.lines]
+    average = f"{sum(shares) / len(shares):.0%}" if shares else "none"
     rows += [
         "",
         f"Sources that fit the role: {fitting}",
         f"Lines whose citation passed the first time: {passed_first}",
         f"Lines dropped: {sum(r.dropped for r in results)}",
+        f"Most lines from one posting, on average: {average}",
         "Longest run of words copied from a posting: "
         f"{max(r.longest_copy for r in results)}",
         f"Tokens: {tokens_in:,} in, {tokens_out:,} out, about ${cost:.2f} at "
