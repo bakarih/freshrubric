@@ -82,7 +82,8 @@ def test_the_app_signs_in_as_itself(
         asked.append((url, credential))
         return SearchClients(indexes=service, indexers=service)
 
-    def storage(url: str, credential: TokenCredential) -> FolderStore:
+    def storage(url: str, credential: TokenCredential, *, create: bool) -> FolderStore:
+        assert not create
         asked.append((url, credential))
         return FolderStore(tmp_path)
 
@@ -98,3 +99,9 @@ def test_the_app_signs_in_as_itself(
         ("https://search.example", identity),
         ("https://storage.example", identity),
     ]
+
+
+def test_azure_sends_a_copy_as_many_requests_as_it_takes() -> None:
+    template = (ROOT / "infra/app.bicep").read_text()
+    most = HOST["extensions"]["http"]["maxConcurrentRequests"]
+    assert f"perInstanceConcurrency: {most}\n" in template

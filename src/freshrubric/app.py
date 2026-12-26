@@ -34,7 +34,7 @@ def connect() -> Backend:
     clients = sign_in(os.environ[_SEARCH_URL], credential)
     return Backend(
         postings=clients.indexes.get_search_client(INDEX_NAME),
-        store=BlobStore.sign_in(os.environ[_STORAGE_URL], credential),
+        store=BlobStore.sign_in(os.environ[_STORAGE_URL], credential, create=False),
     )
 
 

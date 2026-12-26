@@ -102,6 +102,13 @@ resource app 'Microsoft.Web/sites@2025-03-01' = {
         // No copy is kept awake, and at most two run at once (ADR-0012a).
         maximumInstanceCount: 2
         instanceMemoryMB: 2048
+        triggers: {
+          http: {
+            // The same as maxConcurrentRequests in functions/host.json. Azure's own
+            // default for Python is 1, so two callers would wake two copies.
+            perInstanceConcurrency: 10
+          }
+        }
       }
     }
     siteConfig: {
@@ -118,6 +125,11 @@ resource app 'Microsoft.Web/sites@2025-03-01' = {
         {
           name: 'APPLICATIONINSIGHTS_AUTHENTICATION_STRING'
           value: 'Authorization=AAD'
+        }
+        {
+          // One for each request at once. They mostly wait for the search service.
+          name: 'PYTHON_THREADPOOL_THREAD_COUNT'
+          value: '10'
         }
         {
           name: 'AZURE_SEARCH_URL'
