@@ -5,6 +5,7 @@ These rules compare titles, so a role that no company is hiring for gets nothing
 """
 
 import re
+from itertools import pairwise
 from typing import Final
 
 from freshrubric.contract import Level
@@ -45,6 +46,7 @@ _EXTRAS: Final = frozenset(
     {"software", "enterprise", "commercial", "strategic", "global", "regional"}
     | {"remote", "hybrid"}
 )
+_IGNORED: Final = _LEVELS | _EXTRAS | _FILLER
 # Too broad to stand for a job alone.
 _BROAD: Final = frozenset(
     {"engineer", "manager", "specialist", "analyst", "representative"}
@@ -56,9 +58,11 @@ _BROAD: Final = frozenset(
 def fits(role: str, title: str) -> bool:
     """Tell whether a posting's title is for the same job as a role.
 
-    The role's main words have to stand together in the title, in any order. Level
-    words don't count, so a senior role fits a junior posting. An internship only
-    fits a role that is one.
+    The role's main words have to stand together in the title, in any order. They can
+    go past a comma or a dash only if nothing else follows it there: "Manager,
+    Engineering" is an engineering manager, but "Director, Product Design" isn't a
+    product manager. Level words don't count, so a senior role fits a junior posting.
+    An internship only fits a role that is one.
 
     Args:
         role: The role a caller asked about.
@@ -68,15 +72,23 @@ def fits(role: str, title: str) -> bool:
         Whether the posting fits.
     """
     needed = frozenset(_main_words(role))
-    words = _words(title)
-    if not needed or ("intern" in words and "intern" not in needed):
+    if not needed or ("intern" in _words(title) and "intern" not in needed):
         return False
-    shown = [w for w in words if w in needed or w not in _LEVELS | _EXTRAS | _FILLER]
+    parts = [
+        [w for w in _words(part) if w in needed or w not in _IGNORED]
+        for part in _ASIDE.split(title)
+    ]
+    return any(_together(needed, part, after) for part, after in pairwise([*parts, []]))
+
+
+def _together(needed: frozenset[str], part: list[str], after: list[str]) -> bool:
+    """Look for the words in one part, or in its end and all of the part after it."""
     size = len(needed)
-    return any(
-        needed == frozenset(shown[start : start + size])
-        for start in range(len(shown) - size + 1)
-    )
+    runs = [part[start : start + size] for start in range(len(part) - size + 1)]
+    left = size - len(after)
+    if 0 < left <= len(part):
+        runs.append(part[-left:] + after)
+    return any(needed == frozenset(run) for run in runs)
 
 
 def seniority(title: str) -> Level:

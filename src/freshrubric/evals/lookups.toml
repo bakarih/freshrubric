@@ -1,0 +1,104 @@
+# The roles that `python -m freshrubric.evals.lookups` looks up (ADR-0012h). `finds`
+# says whether any posting should fit. The maintainer approves changes to this list.
+
+[[lookups]]
+role = "Software Engineer"
+finds = true
+
+[[lookups]]
+role = "Senior Backend Engineer"
+finds = true
+
+[[lookups]]
+role = "Frontend Developer"
+finds = true
+
+[[lookups]]
+role = "Machine Learning Engineer"
+finds = true
+
+[[lookups]]
+role = "AI Engineer"
+finds = true
+
+[[lookups]]
+role = "Forward Deployed Engineer"
+finds = true
+
+[[lookups]]
+role = "Security Engineer"
+finds = true
+
+[[lookups]]
+role = "Site Reliability Engineer"
+finds = true
+
+[[lookups]]
+role = "Engineering Manager"
+finds = true
+
+[[lookups]]
+role = "Data Scientist"
+finds = true
+
+[[lookups]]
+role = "Product Manager"
+finds = true
+
+[[lookups]]
+role = "Product Designer"
+finds = true
+
+[[lookups]]
+role = "Technical Program Manager"
+finds = true
+
+[[lookups]]
+role = "Account Executive"
+finds = true
+
+[[lookups]]
+role = "Customer Success Manager"
+finds = true
+
+[[lookups]]
+role = "Product Marketing Manager"
+finds = true
+
+[[lookups]]
+role = "Technical Recruiter"
+finds = true
+
+[[lookups]]
+role = "Executive Assistant"
+finds = true
+
+# None of the companies hires for these.
+
+[[lookups]]
+role = "Registered Nurse"
+finds = false
+
+[[lookups]]
+role = "High School Math Teacher"
+finds = false
+
+[[lookups]]
+role = "Truck Driver"
+finds = false
+
+[[lookups]]
+role = "Dental Hygienist"
+finds = false
+
+[[lookups]]
+role = "Electrician"
+finds = false
+
+[[lookups]]
+role = "Pastry Chef"
+finds = false
+
+[[lookups]]
+role = "Real Estate Agent"
+finds = false

@@ -25,6 +25,10 @@ from freshrubric.retrieve.fit import fits, seniority
         ("Senior", "Senior Designer"),
         ("Product Design Intern", "Product Design Internship"),
         ("Operations Manager", "Operation Manager"),
+        ("Frontend Engineer", "Staff Software Engineer, Frontend (Consumer)"),
+        ("Customer Success Manager", "Senior Manager, Customer Success"),
+        ("AI Engineer", "Member of Technical Staff (AI Engineer, Search)"),
+        ("Data Analyst", "Technical Analyst, Data"),
     ],
 )
 def test_a_title_for_the_same_job_fits(role: str, title: str) -> None:
@@ -44,6 +48,11 @@ def test_a_title_for_the_same_job_fits(role: str, title: str) -> None:
         ("Data Scientist", "Data Engineer"),
         ("Data Scientist", "Data Scientist Intern"),
         ("Chef", "Chief of Staff"),
+        ("Product Manager", "Director, Product Design"),
+        ("Product Manager", "Technical Program Manager, Product Lifecycle"),
+        ("Office Manager", "Engagement Manager, Office of the CRO"),
+        ("Data Engineer", "Solutions Engineer, Data & AI"),
+        ("AI Engineer", "Hardware Design Engineer, AI for Chip Design"),
         ("???", "Chef"),
     ],
 )
