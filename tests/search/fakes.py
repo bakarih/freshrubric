@@ -1,6 +1,8 @@
 """An in-memory stand-in for the search service's management side (ADR-0009f)."""
 
+from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from azure.core.exceptions import HttpResponseError
 from azure.search.documents.indexes.models import (
@@ -11,6 +13,7 @@ from azure.search.documents.indexes.models import (
     SearchIndexerSkillset,
     SearchIndexerStatus,
 )
+from azure.search.documents.models import VectorQuery
 
 START = datetime(2026, 12, 25, tzinfo=UTC)
 
@@ -26,6 +29,8 @@ class FakeService:
         # What each look at the indexer shows. The last one repeats.
         self.looks: list[list[IndexerExecutionResult]] = [[]]
         self.entries = 0
+        self.found: list[dict[str, Any]] = []
+        self.searches: list[dict[str, Any]] = []
 
     def _build[T](self, thing: T) -> T:
         if self.fail_with:
@@ -57,6 +62,22 @@ class FakeService:
         if self.fail_with:
             raise self.fail_with
         return self.entries
+
+    def search(
+        self,
+        search_text: str | None = None,
+        *,
+        filter: str | None = None,
+        select: list[str] | None = None,
+        top: int | None = None,
+        vector_queries: Sequence[VectorQuery] | None = None,
+    ) -> Iterable[dict[str, Any]]:
+        asked = {k: v for k, v in locals().items() if k != "self"}
+        self.searches.append(asked)
+        # Like the library, fail when the results are read, not when asked for.
+        if self.fail_with:
+            raise self.fail_with
+        yield from self.found
 
     def run_indexer(self, name: str) -> None:
         assert name == "postings"
