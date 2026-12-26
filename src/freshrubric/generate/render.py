@@ -46,10 +46,10 @@ def _lines(role: str, written: Written) -> Iterator[str]:
         "Every quote was found in its posting. Whether it supports the line is "
         "for you to judge."
     )
+    reason = (
+        "failed the checks: a quote wasn't found, or its posting was cited too often."
+    )
     if written.dropped == 1:
-        yield "1 line was left out because its quote wasn't in the posting it cited."
+        yield f"1 line was left out because it {reason}"
     elif written.dropped:
-        yield (
-            f"{written.dropped} lines were left out because their quotes weren't in "
-            "the postings they cited."
-        )
+        yield f"{written.dropped} lines were left out because they {reason}"

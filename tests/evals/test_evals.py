@@ -123,7 +123,7 @@ def test_the_report_adds_everything_up() -> None:
     assert shown[2] == "chef: no open jobs match 'chef'"
     assert shown[4:] == [
         "Sources that fit the role: 6 of 8 (75%)",
-        "Lines whose citation passed the first time: 9 of 10 (90%)",
+        "Lines that passed the checks the first time: 9 of 10 (90%)",
         "Lines dropped: 1",
         "Most lines from one posting, on average: 78%",
         "Longest run of words copied from a posting: 5",

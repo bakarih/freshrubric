@@ -451,7 +451,9 @@ def test_eval_reports_every_role(
     _use_model(monkeypatch, FakeModel(good))
     assert cli.main(["eval"]) == 0
     captured = capsys.readouterr()
-    assert "Lines whose citation passed the first time: 16 of 16 (100%)" in captured.out
+    assert (
+        "Lines that passed the checks the first time: 16 of 16 (100%)" in captured.out
+    )
     # Shows progress, because it takes minutes.
     assert captured.err.splitlines()[0] == "Done: AI engineer"
     assert len(captured.err.splitlines()) == 16

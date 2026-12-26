@@ -46,7 +46,7 @@ def render_report(results: Sequence[Result]) -> str:
     rows += [
         "",
         f"Sources that fit the role: {fitting}",
-        f"Lines whose citation passed the first time: {passed_first}",
+        f"Lines that passed the checks the first time: {passed_first}",
         f"Lines dropped: {sum(r.dropped for r in results)}",
         f"Most lines from one posting, on average: {average}",
         "Longest run of words copied from a posting: "
