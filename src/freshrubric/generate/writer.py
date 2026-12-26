@@ -26,8 +26,8 @@ _TAG: Final = re.compile(r"</?posting", re.IGNORECASE)
 _SECTIONS: Final = ("responsibilities", "requirements", "nice_to_haves")
 _PAUSED: Final = 423
 _WRONG_STRUCTURE: Final = "the model's answer didn't have the right structure"
-# Longer than 95% of postings. Keeps one very long posting from using up the
-# tokens the model may spend in a minute.
+# 94% of the postings indexed in December 2026 are shorter. Keeps one very long
+# posting from using up the tokens the model may spend in a minute.
 _MOST_CHARACTERS: Final = 10_000
 
 _RULES: Final = """\

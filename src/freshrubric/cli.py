@@ -12,10 +12,13 @@ from typing import Final
 import httpx
 from azure.identity import AzureCliCredential, get_bearer_token_provider
 
+from freshrubric.evals.report import render_report
+from freshrubric.evals.roles import load_roles
+from freshrubric.evals.run import evaluate
 from freshrubric.generate.errors import GenerateError
 from freshrubric.generate.render import render
 from freshrubric.generate.sources import find_sources
-from freshrubric.generate.writer import connect, write
+from freshrubric.generate.writer import Writer, connect, write
 from freshrubric.pipeline import BoardReport, run
 from freshrubric.search.clients import sign_in
 from freshrubric.search.definitions import NAME as INDEX_NAME
@@ -23,7 +26,7 @@ from freshrubric.search.errors import SearchError
 from freshrubric.search.index import count, set_up
 from freshrubric.search.index import run as run_index
 from freshrubric.search.keys import openai_connection, storage_connection_string
-from freshrubric.search.query import Match, search
+from freshrubric.search.query import Match, PostingsService, search
 from freshrubric.seeds import Seed, load_seeds
 from freshrubric.sources.http import build_client
 from freshrubric.storage import BlobStore, FolderStore, StorageError, Store
@@ -62,6 +65,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _search(parser, options)
         if options.command == "generate":
             return _generate(parser, options)
+        if options.command == "eval":
+            return _eval(parser)
         return _ingest(parser, options)
     except (StorageError, SearchError, GenerateError) as error:
         print(f"Stopped: {' '.join(str(error).split())}", file=sys.stderr)
@@ -159,10 +164,7 @@ def _search(parser: argparse.ArgumentParser, options: argparse.Namespace) -> int
 
 
 def _generate(parser: argparse.ArgumentParser, options: argparse.Namespace) -> int:
-    search_url, model_url = _settings(parser, SEARCH_URL_VARIABLE, OPENAI_URL_VARIABLE)
-    credential = AzureCliCredential()
-    postings = sign_in(search_url, credential).indexes.get_search_client(INDEX_NAME)
-    writer = connect(model_url, get_bearer_token_provider(credential, _OPENAI_SCOPE))
+    postings, writer = _model_and_postings(parser)
     sources = find_sources(postings, options.role)
     written = write(options.role, sources, writer, notes=options.notes)
     print(render(options.role, written))
@@ -172,6 +174,26 @@ def _generate(parser: argparse.ArgumentParser, options: argparse.Namespace) -> i
         file=sys.stderr,
     )
     return 0
+
+
+def _eval(parser: argparse.ArgumentParser) -> int:
+    postings, writer = _model_and_postings(parser)
+    results = []
+    for result in evaluate(load_roles(), postings, writer):
+        print(f"Done: {result.role}", file=sys.stderr)
+        results.append(result)
+    print(render_report(results))
+    return 1 if any(result.error for result in results) else 0
+
+
+def _model_and_postings(
+    parser: argparse.ArgumentParser,
+) -> tuple[PostingsService, Writer]:
+    search_url, model_url = _settings(parser, SEARCH_URL_VARIABLE, OPENAI_URL_VARIABLE)
+    credential = AzureCliCredential()
+    postings = sign_in(search_url, credential).indexes.get_search_client(INDEX_NAME)
+    writer = connect(model_url, get_bearer_token_provider(credential, _OPENAI_SCOPE))
+    return postings, writer
 
 
 def _where(match: Match) -> str:
@@ -292,6 +314,16 @@ def _build_parser() -> argparse.ArgumentParser:
         default="",
         metavar="TEXT",
         help='what to take into account, such as "remote, small team"',
+    )
+
+    commands.add_parser(
+        "eval",
+        help="measure generated job descriptions with the real model",
+        description=(
+            "Write a job description for each role in a fixed list and measure the "
+            f"results. Needs {SEARCH_URL_VARIABLE} and {OPENAI_URL_VARIABLE}. Costs "
+            "about 25 cents."
+        ),
     )
     return parser
 

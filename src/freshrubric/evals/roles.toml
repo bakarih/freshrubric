@@ -1,0 +1,69 @@
+# The roles that `freshrubric eval` tries (ADR-0011f). A source fits a role when its
+# title has any of the words in `fits`, whatever the letter case. The maintainer
+# approves changes to this list.
+#
+# The last five describe the work instead of using a usual title.
+
+[[roles]]
+role = "AI engineer"
+fits = ["ai engineer", "applied ai", "ai platform", "ai systems", "machine learning"]
+
+[[roles]]
+role = "AI architect"
+fits = ["architect"]
+
+[[roles]]
+role = "forward deployed engineer"
+fits = ["forward deployed", "forward-deployed"]
+
+[[roles]]
+role = "data scientist"
+fits = ["data scien"]
+
+[[roles]]
+role = "product manager"
+fits = ["product manager", "product lead"]
+
+[[roles]]
+role = "product designer"
+fits = ["design"]
+
+[[roles]]
+role = "customer success manager"
+fits = ["customer success"]
+
+[[roles]]
+role = "account executive"
+fits = ["account executive"]
+
+[[roles]]
+role = "security engineer"
+fits = ["security"]
+
+[[roles]]
+role = "machine learning engineer"
+fits = ["machine learning", "ml ", "ai "]
+
+[[roles]]
+role = "engineering manager"
+fits = ["engineering manager", "manager, engineering", "head of engineering", "engineering leader"]
+
+[[roles]]
+role = "someone who finds and hires new people"
+fits = ["recruit", "talent", "sourcer"]
+
+[[roles]]
+role = "lawyer for contracts and privacy"
+fits = ["counsel", "legal", "privacy", "contract"]
+
+[[roles]]
+role = "person who helps customers fix technical problems"
+fits = ["support", "customer", "solutions", "integration", "technical account"]
+
+[[roles]]
+role = "marketer who plans campaigns"
+fits = ["marketing", "campaign", "growth"]
+
+[[roles]]
+role = "first sales contact for new leads"
+fits = ["sales development", "business development", "account executive", "sdr"]
