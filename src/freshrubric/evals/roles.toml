@@ -5,12 +5,12 @@
 # The last five describe the work instead of using a usual title.
 
 [[roles]]
-role = "backend engineer"
-fits = ["backend", "software engineer", "full stack", "fullstack"]
+role = "AI engineer"
+fits = ["ai engineer", "applied ai", "ai platform", "ai systems", "machine learning"]
 
 [[roles]]
-role = "frontend engineer"
-fits = ["frontend", "front end", "web", "ui ", "full stack", "fullstack"]
+role = "forward deployed engineer"
+fits = ["forward deployed", "forward-deployed"]
 
 [[roles]]
 role = "data scientist"

@@ -453,7 +453,7 @@ def test_eval_reports_every_role(
     captured = capsys.readouterr()
     assert "Lines whose citation passed the first time: 15 of 15 (100%)" in captured.out
     # Shows progress, because it takes minutes.
-    assert captured.err.splitlines()[0] == "Done: backend engineer"
+    assert captured.err.splitlines()[0] == "Done: AI engineer"
     assert len(captured.err.splitlines()) == 15
 
 
