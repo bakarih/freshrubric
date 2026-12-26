@@ -19,7 +19,7 @@ from freshrubric.search.errors import SearchError
 from freshrubric.search.index import count, set_up
 from freshrubric.search.index import run as run_index
 from freshrubric.search.keys import openai_connection, storage_connection_string
-from freshrubric.search.query import search
+from freshrubric.search.query import Match, search
 from freshrubric.seeds import Seed, load_seeds
 from freshrubric.sources.http import build_client
 from freshrubric.storage import BlobStore, FolderStore, StorageError, Store
@@ -142,12 +142,19 @@ def _search(parser: argparse.ArgumentParser, options: argparse.Namespace) -> int
     matches = search(postings, options.text, company=company, top=options.top)
     for number, match in enumerate(matches, start=1):
         print(f"{number}. {match.title} at {match.company}")
-        if match.locations:
-            print(f"   {'; '.join(match.locations)}")
+        if where := _where(match):
+            print(f"   {where}")
         print(f"   {match.url}")
     if not matches:
         print("No matching jobs")
     return 0
+
+
+def _where(match: Match) -> str:
+    parts = ["; ".join(match.locations)] if match.locations else []
+    if more := len(match.more_locations):
+        parts.append(f"and {more} more {'location' if more == 1 else 'locations'}")
+    return ", ".join(parts)
 
 
 def _some_text(value: str) -> str:

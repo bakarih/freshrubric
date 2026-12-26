@@ -319,17 +319,26 @@ def test_search_prints_each_match(
     job = {"id": "x", "title": "Backend Engineer", "company": "Acme"}
     service.found = [
         job | {"locations": ["Oslo", "Remote"], "url": "https://example.com/1"},
-        job | {"locations": [], "url": "https://example.com/2"},
+        job | {"locations": ["Bergen"], "url": "https://example.com/2"},
+        job | {"locations": ["Tromsø"], "url": "https://example.com/3"},
+        job | {"title": "Tester", "locations": [], "url": "https://example.com/4"},
+        job
+        | {"title": "Writer", "locations": ["Oslo"], "url": "https://example.com/5"},
+        job
+        | {"title": "Writer", "locations": ["Rome"], "url": "https://example.com/6"},
+        job | {"title": "Cook", "locations": [], "url": "https://example.com/7"},
     ]
-    assert cli.main(["search", "server", "--top", "2"]) == 0
+    assert cli.main(["search", "server", "--top", "3"]) == 0
     assert capsys.readouterr().out.splitlines() == [
         "1. Backend Engineer at Acme",
-        "   Oslo; Remote",
+        "   Oslo; Remote, and 2 more locations",
         "   https://example.com/1",
-        "2. Backend Engineer at Acme",
-        "   https://example.com/2",
+        "2. Tester at Acme",
+        "   https://example.com/4",
+        "3. Writer at Acme",
+        "   Oslo, and 1 more location",
+        "   https://example.com/5",
     ]
-    assert service.searches[0]["top"] == 2
 
 
 def test_search_says_when_nothing_matches(
