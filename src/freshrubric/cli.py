@@ -1,4 +1,4 @@
-"""The ``freshrubric`` command (ADR-0007f, ADR-0009d)."""
+"""The ``freshrubric`` command (ADR-0007f, ADR-0009d, ADR-0011)."""
 
 import argparse
 import logging
@@ -10,8 +10,12 @@ from pathlib import Path
 from typing import Final
 
 import httpx
-from azure.identity import AzureCliCredential
+from azure.identity import AzureCliCredential, get_bearer_token_provider
 
+from freshrubric.generate.errors import GenerateError
+from freshrubric.generate.render import render
+from freshrubric.generate.sources import find_sources
+from freshrubric.generate.writer import connect, write
 from freshrubric.pipeline import BoardReport, run
 from freshrubric.search.clients import sign_in
 from freshrubric.search.definitions import NAME as INDEX_NAME
@@ -30,6 +34,8 @@ CONNECTION_STRING_VARIABLE: Final = "AZURE_STORAGE_CONNECTION_STRING"
 SEARCH_URL_VARIABLE: Final = "AZURE_SEARCH_URL"
 STORAGE_ID_VARIABLE: Final = "AZURE_STORAGE_ACCOUNT_ID"
 OPENAI_ID_VARIABLE: Final = "AZURE_OPENAI_ACCOUNT_ID"
+OPENAI_URL_VARIABLE: Final = "AZURE_OPENAI_URL"
+_OPENAI_SCOPE: Final = "https://cognitiveservices.azure.com/.default"
 _MOST_MATCHES: Final = 50
 _DEFAULT_FOLDER: Final = Path("data")
 _COUNTS: Final = ("new", "changed", "unchanged", "closed", "reopened", "skipped")
@@ -54,8 +60,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _index(parser, options)
         if options.command == "search":
             return _search(parser, options)
+        if options.command == "generate":
+            return _generate(parser, options)
         return _ingest(parser, options)
-    except (StorageError, SearchError) as error:
+    except (StorageError, SearchError, GenerateError) as error:
         print(f"Stopped: {' '.join(str(error).split())}", file=sys.stderr)
         return 1
 
@@ -147,6 +155,22 @@ def _search(parser: argparse.ArgumentParser, options: argparse.Namespace) -> int
         print(f"   {match.url}")
     if not matches:
         print("No matching jobs")
+    return 0
+
+
+def _generate(parser: argparse.ArgumentParser, options: argparse.Namespace) -> int:
+    search_url, model_url = _settings(parser, SEARCH_URL_VARIABLE, OPENAI_URL_VARIABLE)
+    credential = AzureCliCredential()
+    postings = sign_in(search_url, credential).indexes.get_search_client(INDEX_NAME)
+    writer = connect(model_url, get_bearer_token_provider(credential, _OPENAI_SCOPE))
+    sources = find_sources(postings, options.role)
+    written = write(options.role, sources, writer, notes=options.notes)
+    print(render(options.role, written))
+    # Kept out of the output, so it can be saved to a file as it is.
+    print(
+        f"Used {written.input_tokens:,} tokens in and {written.output_tokens:,} out.",
+        file=sys.stderr,
+    )
     return 0
 
 
@@ -245,6 +269,29 @@ def _build_parser() -> argparse.ArgumentParser:
         default=10,
         metavar="N",
         help="how many jobs to show (default: %(default)s)",
+    )
+
+    generate = commands.add_parser(
+        "generate", help="write hiring content that cites real open jobs"
+    )
+    kinds = generate.add_subparsers(dest="kind", required=True)
+    job_description = kinds.add_parser(
+        "job-description",
+        help="write a job description",
+        description=(
+            "Write a job description from real open jobs, with a source for each "
+            f"line. Needs {SEARCH_URL_VARIABLE} and {OPENAI_URL_VARIABLE}. Each one "
+            "costs a little."
+        ),
+    )
+    job_description.add_argument(
+        "role", type=_some_text, help='such as "backend engineer"'
+    )
+    job_description.add_argument(
+        "--notes",
+        default="",
+        metavar="TEXT",
+        help='what to take into account, such as "remote, small team"',
     )
     return parser
 
