@@ -25,7 +25,8 @@ from freshrubric.search.query import PostingsService
 # One run at a time (409), and on the free tier not too soon after the last (429).
 _NOT_YET: Final = frozenset({HTTPStatus.CONFLICT, HTTPStatus.TOO_MANY_REQUESTS})
 _SECONDS_BETWEEN_TRIES: Final = 10
-_TRIES: Final = 31
+# 20 minutes: a long run lasts up to 10, and the free tier's gap is 3.
+_TRIES: Final = 121
 _SECONDS_BETWEEN_LOOKS: Final = 5
 _LOOKS: Final = 181
 

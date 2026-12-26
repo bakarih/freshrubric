@@ -103,7 +103,8 @@ def test_run_gives_up_when_its_turn_never_comes() -> None:
     waits: list[float] = []
     with pytest.raises(SearchError, match="refused with 429"):
         run(service, wait=waits.append)
-    assert 180 < sum(waits) < 600
+    # The first fill takes up to 10 minutes a run, and then there's the gap.
+    assert 13 * 60 < sum(waits) < 30 * 60
 
 
 def test_run_stops_at_once_on_any_other_refusal() -> None:
