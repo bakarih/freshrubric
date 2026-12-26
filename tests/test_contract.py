@@ -19,10 +19,12 @@ PATHS = sorted(EXAMPLES.glob("*.json"))
 ANSWERS: dict[tuple[str, int], type[BaseModel]] = {
     ("POST /v1/retrieve", 200): Found,
     ("POST /v1/retrieve", 400): Failure,
-    ("POST /v1/retrieve", 429): Failure,
     ("POST /v1/retrieve", 503): Failure,
     ("GET /v1/health", 200): Awake,
+    ("GET /v1/health", 503): Failure,
 }
+# Azure sends these before freshrubric runs, so there's no body to rely on.
+FROM_AZURE = {("POST /v1/retrieve", 401), ("POST /v1/retrieve", 429)}
 
 
 def read(path: Path) -> dict[str, Any]:
@@ -33,8 +35,7 @@ def read(path: Path) -> dict[str, Any]:
 @pytest.mark.parametrize("path", PATHS, ids=lambda path: path.stem)
 def test_an_example_answer_is_exactly_what_the_contract_sends(path: Path) -> None:
     example = read(path)
-    if example["status"] == 401:
-        # Azure refuses the key before freshrubric runs, so there's no body to rely on.
+    if (example["call"], example["status"]) in FROM_AZURE:
         assert example["response"] is None
         return
     answer = ANSWERS[example["call"], example["status"]]
@@ -56,7 +57,7 @@ def test_an_example_request_is_accepted_unless_it_shows_a_refusal(path: Path) ->
 
 def test_every_documented_answer_has_an_example() -> None:
     shown = {(read(path)["call"], read(path)["status"]) for path in PATHS}
-    assert shown == {*ANSWERS, ("POST /v1/retrieve", 401)}
+    assert shown == {*ANSWERS, *FROM_AZURE}
 
 
 def test_the_examples_include_an_empty_list_and_an_undated_posting() -> None:

@@ -25,7 +25,7 @@ What Microsoft's docs say, read on 2026-12-26:
 The lookup and the refresh run in one Function App on Flex Consumption, as ADR-0004 decided, using **`azure-functions`**, Microsoft's library and a new runtime dependency. It's added with the code that uses it.
 
 - **No copy is kept awake.** Waking takes a few seconds, so there's a wake-up call to make first. Keeping one small copy awake would cost about $5 a month. That's the next step if lookups are often missed.
-- **At most two copies** answer lookups at once.
+- **At most two copies** answer lookups at once, with 10 lookups each. Past 20 waiting, Azure turns new ones away. Both numbers are in `functions/host.json`.
 - **Alternatives:** Azure Container Apps was slower to wake. Letting SpectrumHire read the search index directly would tie it to freshrubric's internals, and nothing would run the refresh. That stays the fallback.
 
 ### ADR-0012b: Retrieve only, with a written contract
@@ -45,6 +45,7 @@ Each environment that calls freshrubric gets its own named key, sent in the `x-f
 - A request holds a role, a level and skill names. **Any other field is refused,** so a caller can't send a job post or a person's details by mistake.
 - Logs hold the time taken, the number of postings and the kind of error. **They never hold a role or a skill.**
 - A failed answer never repeats the request.
+- **An unexpected error is logged by its type alone.** Its message or traceback could repeat a role, so nothing is left for Azure to log by itself.
 
 ### ADR-0012e: The service has its own sign-in
 
