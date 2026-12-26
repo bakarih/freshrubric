@@ -77,3 +77,13 @@ The careers-page fetch (ADR-0001h) moves from M5 to a new M5b, planned separatel
 - If either key is changed in Azure, `index setup` has to run again.
 - Changing the vector model or size means rebuilding the index and embedding every posting again.
 - Near-duplicate postings can crowd the results. M6 decides whether to group them.
+
+## Later notes
+
+**2026-12-25, first build:** all 1,567 open postings were indexed in one run of about 9 minutes, with no failures. The ids in the index and in storage matched exactly.
+
+- **The token cap sets the pace,** at about 120 postings a minute. A list of companies several times longer would take more than one run.
+- **Runs need a gap.** The free tier refuses a third run within 3 minutes. `index run` waits.
+- **Azure rechecks postings changed in the 30 seconds before the last run,** so a run right after another can process a few again.
+- **The stored keys stay hidden.** Reading a definition back shows `<redacted>` or nothing, even to someone who manages the service.
+- **Near-duplicates do crowd results.** Across five common searches, 18 of the 50 top-ten places repeated a title at the same company. Grouping them is an M6 decision.
