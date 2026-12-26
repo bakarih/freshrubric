@@ -29,7 +29,7 @@ Load behavior below is quoted or paraphrased from the Claude Code docs as of 202
 | [`dependencies.md`](../.claude/rules/dependencies.md) | `pyproject.toml`, `uv.lock`, `tests/azurite/**`, `.github/dependabot.yml` | ADR-0003e, ADR-0004, AGENTS.md |
 | [`ci.md`](../.claude/rules/ci.md) | `.github/**` | ADR-0003f |
 | [`adrs.md`](../.claude/rules/adrs.md) | `docs/adr/**` | AGENTS.md, ADR index |
-| [`bicep.md`](../.claude/rules/bicep.md) | `**/*.bicep`, `**/*.bicepparam`, `infra/**` | ADR-0001g, ADR-0004, ADR-0008 |
+| [`bicep.md`](../.claude/rules/bicep.md) | `**/*.bicep`, `**/*.bicepparam`, `infra/**` | ADR-0001g, ADR-0004, ADR-0008, ADR-0009 |
 | [`sources.md`](../.claude/rules/sources.md) | `src/freshrubric/sources/**`, `tests/sources/**`, `tests/fixtures/**` | ADR-0005, ADR-0006, ADR-0001a |
 | [`storage.md`](../.claude/rules/storage.md) | `src/freshrubric/storage/**`, `src/freshrubric/pipeline.py`, `tests/storage/**`, `tests/test_pipeline.py` | ADR-0007 |
 

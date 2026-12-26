@@ -1,6 +1,6 @@
 // Everything inside the resource group (ADR-0008).
 param location string
-param storageUserId string
+param userId string
 param tags object
 
 // Storage and search names are unique across all of Azure, so they get a suffix.
@@ -51,10 +51,10 @@ resource storage 'Microsoft.Storage/storageAccounts@2026-09-01' = {
 var storageBlobDataContributor = 'ba92f5b4-2d11-453d-a403-e96b0029c9fe'
 
 resource storageUser 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(storage.id, storageUserId, storageBlobDataContributor)
+  name: guid(storage.id, userId, storageBlobDataContributor)
   scope: storage
   properties: {
-    principalId: storageUserId
+    principalId: userId
     principalType: 'User'
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', storageBlobDataContributor)
   }
@@ -73,6 +73,62 @@ resource search 'Microsoft.Search/searchServices@2026-11-01' = {
     hostingMode: 'Default'
     partitionCount: 1
     replicaCount: 1
+  }
+}
+
+// Owning the subscription doesn't allow either of these without an API key.
+var searchRoles = {
+  // Create and run indexes.
+  searchServiceContributor: '7ca78c08-252a-4471-8644-bb5ff32d4ba0'
+  // Search them.
+  searchIndexDataReader: '1407120a-92aa-4202-b7e9-c0e197c71c8f'
+}
+
+resource searchUser 'Microsoft.Authorization/roleAssignments@2022-04-01' = [
+  for role in items(searchRoles): {
+    name: guid(search.id, userId, role.value)
+    scope: search
+    properties: {
+      principalId: userId
+      principalType: 'User'
+      roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', role.value)
+    }
+  }
+]
+
+// Turns postings and searches into vectors (ADR-0009a). Only allowed before the
+// automatic shutoff exists while the subscription is a free trial.
+resource openAi 'Microsoft.CognitiveServices/accounts@2026-11-01' = {
+  name: 'oai-${suffix}'
+  location: location
+  tags: tags
+  kind: 'OpenAI'
+  sku: {
+    name: 'S0'
+  }
+  properties: {
+    customSubDomainName: 'oai-${suffix}'
+    // The free search tier can only call it with a key (ADR-0009e).
+    disableLocalAuth: false
+    publicNetworkAccess: 'Enabled'
+  }
+
+  resource embeddings 'deployments' = {
+    name: 'text-embedding-3-small'
+    sku: {
+      name: 'GlobalStandard'
+      // Thousands of tokens a minute. Kept low on purpose (ADR-0001g).
+      capacity: 200
+    }
+    properties: {
+      model: {
+        format: 'OpenAI'
+        name: 'text-embedding-3-small'
+        version: '1'
+      }
+      // Vectors from different versions can't be compared.
+      versionUpgradeOption: 'NoAutoUpgrade'
+    }
   }
 }
 
@@ -104,3 +160,6 @@ resource insights 'Microsoft.Insights/components@2020-02-02' = {
 }
 
 output storageAccountUrl string = storage.properties.primaryEndpoints.blob
+output storageAccountId string = storage.id
+output searchUrl string = search.properties.endpoint
+output openAiAccountId string = openAi.id
