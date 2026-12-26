@@ -132,6 +132,40 @@ resource openAi 'Microsoft.CognitiveServices/accounts@2026-11-01' = {
       deploymentState: 'Running'
     }
   }
+
+  // Writes the content (ADR-0011a). MODEL in src/freshrubric/generate/writer.py.
+  resource chat 'deployments' = {
+    name: 'gpt-5.4-mini'
+    sku: {
+      name: 'GlobalStandard'
+      // Thousands of tokens a minute (ADR-0010a).
+      capacity: 50
+    }
+    properties: {
+      model: {
+        format: 'OpenAI'
+        name: 'gpt-5.4-mini'
+        version: '2026-03-17'
+      }
+      versionUpgradeOption: 'OnceCurrentVersionExpired'
+      deploymentState: 'Running'
+    }
+    // An account refuses changes while another is under way.
+    dependsOn: [embeddings]
+  }
+}
+
+// Lets you call the models with your sign-in, without a key (ADR-0011a).
+var cognitiveServicesOpenAiUser = '5e0bd9bd-7b93-4f28-af87-19fc36ad61bd'
+
+resource openAiUser 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(openAi.id, userId, cognitiveServicesOpenAiUser)
+  scope: openAi
+  properties: {
+    principalId: userId
+    principalType: 'User'
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', cognitiveServicesOpenAiUser)
+  }
 }
 
 resource logs 'Microsoft.OperationalInsights/workspaces@2026-03-01' = {
@@ -166,3 +200,4 @@ output storageAccountId string = storage.id
 output searchUrl string = search.properties.endpoint
 output openAiAccountId string = openAi.id
 output openAiAccountName string = openAi.name
+output openAiUrl string = openAi.properties.endpoint
