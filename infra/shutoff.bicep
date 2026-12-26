@@ -128,13 +128,6 @@ resource shutoff 'Microsoft.Insights/actionGroups@2023-01-01' = {
   properties: {
     enabled: true
     groupShortName: 'shutoff'
-    emailReceivers: [
-      {
-        name: 'maintainer'
-        emailAddress: alertEmail
-        useCommonAlertSchema: true
-      }
-    ]
     logicAppReceivers: [
       {
         name: 'pause-models'
@@ -147,20 +140,53 @@ resource shutoff 'Microsoft.Insights/actionGroups@2023-01-01' = {
   }
 }
 
-resource tooManyTokens 'Microsoft.Insights/metricAlerts@2018-03-01' = [
-  for limit in items(dailyTokenLimits): {
+resource notice 'Microsoft.Insights/actionGroups@2023-01-01' = {
+  name: 'ag-shutoff-email'
+  location: 'global'
+  tags: tags
+  properties: {
+    enabled: true
+    groupShortName: 'shutoffmail'
+    emailReceivers: [
+      {
+        name: 'maintainer'
+        emailAddress: alertEmail
+        useCommonAlertSchema: true
+      }
+    ]
+  }
+}
+
+// Two alerts for each limit, because one can't both repeat the pause and email
+// only once.
+var alerts = flatten(map(items(dailyTokenLimits), limit => [
+  {
+    // Fires every 5 to 10 minutes while over the limit, so resuming early doesn't
+    // stick (ADR-0010b).
     name: 'alert-tokens-${limit.key}'
+    limit: limit
+    once: false
+  }
+  {
+    name: 'alert-tokens-${limit.key}-email'
+    limit: limit
+    once: true
+  }
+]))
+
+resource tooManyTokens 'Microsoft.Insights/metricAlerts@2018-03-01' = [
+  for alert in alerts: {
+    name: alert.name
     location: 'global'
     tags: tags
     properties: {
-      description: '${limit.key} used more than ${limit.value} tokens in 24 hours, so every AI model is being paused. infra/README.md says how to resume them.'
+      description: '${alert.limit.key} used more than ${alert.limit.value} tokens in 24 hours, so every AI model is being paused. infra/README.md says how to resume them.'
       enabled: true
       severity: 1
       scopes: [openAi.id]
       evaluationFrequency: 'PT5M'
       windowSize: 'P1D'
-      // Keeps firing while over the limit, so resuming early doesn't stick (ADR-0010b).
-      autoMitigate: false
+      autoMitigate: alert.once
       criteria: {
         'odata.type': 'Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria'
         allOf: [
@@ -171,12 +197,12 @@ resource tooManyTokens 'Microsoft.Insights/metricAlerts@2018-03-01' = [
             metricName: 'TokenTransaction'
             timeAggregation: 'Total'
             operator: 'GreaterThan'
-            threshold: limit.value
+            threshold: alert.limit.value
             dimensions: [
               {
                 name: 'ModelDeploymentName'
                 operator: 'Include'
-                values: [limit.key]
+                values: [alert.limit.key]
               }
             ]
           }
@@ -184,11 +210,11 @@ resource tooManyTokens 'Microsoft.Insights/metricAlerts@2018-03-01' = [
       }
       actions: [
         {
-          actionGroupId: shutoff.id
+          actionGroupId: alert.once ? notice.id : shutoff.id
         }
       ]
     }
   }
 ]
 
-output alertGroupId string = shutoff.id
+output pauseGroupId string = shutoff.id

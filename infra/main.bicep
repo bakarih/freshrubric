@@ -91,7 +91,7 @@ resource budget 'Microsoft.Consumption/budgets@2026-06-01' = {
         thresholdType: 'Actual'
         threshold: 100
         contactEmails: [alertEmail]
-        contactGroups: [shutoff.outputs.alertGroupId]
+        contactGroups: [shutoff.outputs.pauseGroupId]
       }
     }
   }
