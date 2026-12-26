@@ -179,3 +179,34 @@ def test_the_model_is_told_to_use_several_postings_and_the_notes() -> None:
     rules = model.asked()["messages"][0]["content"]
     assert "no more than 4 lines from any one posting" in rules
     assert "Put facts from the notes" in rules
+
+
+def lines(*names: str, source: int = 1) -> list[dict[str, object]]:
+    quote = "build APIs in Python" if source == 1 else "run our queues"
+    return [line(name, quote, source) for name in names]
+
+
+def test_at_most_four_lines_cite_one_posting_taken_from_each_section() -> None:
+    first = draft(
+        responsibilities=lines("One", "Two", "Three"),
+        requirements=lines("Four", "Five"),
+        nice_to_haves=lines("Six"),
+    )
+    second = draft(responsibilities=lines("Seven", source=2))
+    model = FakeModel(first, second)
+    made = write("backend engineer", SOURCES, model.writer())
+    assert [c.text for c in made.draft.responsibilities] == ["One", "Two", "Seven"]
+    assert [c.text for c in made.draft.requirements] == ["Four"]
+    assert [c.text for c in made.draft.nice_to_haves] == ["Six"]
+    assert (made.failed_first, made.dropped) == (2, 1)
+    fix = model.asked(1)["messages"][-1]["content"]
+    assert "requirements: Five (4 other lines already cite source 1)" in fix
+    assert "responsibilities: Three (4 other lines already cite source 1)" in fix
+
+
+def test_replacements_count_towards_the_limit_too() -> None:
+    first = draft(requirements=[*lines("One", "Two", "Three", "Four"), INVENTED])
+    model = FakeModel(first, draft(requirements=lines("Five")))
+    made = write("backend engineer", SOURCES, model.writer())
+    assert [c.text for c in made.draft.requirements] == ["One", "Two", "Three", "Four"]
+    assert made.dropped == 1

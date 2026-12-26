@@ -75,6 +75,6 @@ def test_a_quote_used_twice_is_shown_once() -> None:
 
 def test_dropped_lines_are_mentioned() -> None:
     one = render("Backend engineer", written(dropped=1)).splitlines()[-1]
-    assert one.startswith("1 line was left out because its quote wasn't in")
+    assert one.startswith("1 line was left out because it failed the checks")
     two = render("Backend engineer", written(dropped=2)).splitlines()[-1]
-    assert two.startswith("2 lines were left out because their quotes weren't in")
+    assert two.startswith("2 lines were left out because they failed the checks")

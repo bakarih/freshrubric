@@ -27,6 +27,7 @@ A claim passes only if its source is one of the postings that were retrieved, an
 
 - Claims that fail go back to the model once. Those that fail again are dropped, and the command says how many.
 - If no claim passes, there's no job description, and the command fails.
+- **At most 4 claims may cite the same posting** (added 2026-12-26). In the first real run, all 13 claims for one role came from a single posting, even after the prompt asked for several. Extra claims go back to the model once, like the ones that fail. When few postings fit the role, the job description is shorter.
 - **This proves the quote is real. It doesn't prove the quote supports the claim.** A second model could judge that. It was considered and left out for now, because its scores would need checking too.
 
 ### ADR-0011d: Postings are untrusted text

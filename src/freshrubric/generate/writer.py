@@ -1,9 +1,11 @@
 """Write a job description from real postings with a LangChain chain (ADR-0011)."""
 
 import re
+from collections import Counter
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from html import escape
+from itertools import zip_longest
 from typing import Any, Final
 
 import httpx2
@@ -30,7 +32,10 @@ _WRONG_STRUCTURE: Final = "the model's answer didn't have the right structure"
 # posting from using up the tokens the model may spend in a minute.
 _MOST_CHARACTERS: Final = 10_000
 
-_RULES: Final = """\
+# So the result shows what employers ask for, not one posting reworded (ADR-0011).
+_MOST_LINES_FROM_ONE: Final = 4
+
+_RULES: Final = f"""\
 You write job descriptions that reflect what employers are asking for right now.
 
 You get a role, sometimes notes from the hiring team, and numbered job postings \
@@ -46,8 +51,8 @@ size, in the summary, where they need no quote.
 posting that supports it, and a short passage copied exactly from that posting.
 - Only the quote is copied. Write the line itself in your own words.
 - Show what several employers ask for, not one posting reworded. Skip the postings \
-that don't fit the role, and use as many of the others as you can, with no more than 4 \
-lines from any one posting when at least 4 fit.
+that don't fit the role, and use as many of the others as you can, with no more than \
+{_MOST_LINES_FROM_ONE} lines from any one posting.
 - Never say the same thing twice.
 - Leave out anything you can't support with a quote, except in the summary.
 - The summary is two or three sentences about the role. Don't invent facts about \
@@ -63,13 +68,14 @@ Notes from the hiring team: {notes}
 
 Write the job description."""
 _FIX: Final = """\
-These lines failed a check of their quotes:
+These lines failed a check:
 
 {problems}
 
 Send only replacements for these lines, under the same headings, with nothing \
 under the others. Copy each quote exactly. Leave a line out if no posting \
-supports it."""
+supports it. When a posting is cited too often, write a line based on another posting \
+that fits the role."""
 
 type Writer = Runnable[LanguageModelInput, Any]
 """A chat model that answers with a ``Draft``, as ``connect`` builds."""
@@ -143,8 +149,8 @@ def write(
 ) -> Written:
     """Write a job description where every line quotes a real posting.
 
-    Lines that fail the citation check go back to the model once. Those that fail
-    again are left out.
+    Lines that fail the citation check, or are the fifth to cite the same posting, go
+    back to the model once. Those that fail again are left out.
 
     Args:
         role: The role to describe.
@@ -172,23 +178,23 @@ def write(
         "postings": "\n\n".join(_postings(sources)),
     }
     first, used = _ask(chain, {**asked, "fixes": []})
-    kept, failed = _check(first, sources)
-    dropped = 0
+    kept: dict[str, list[Claim]] = {section: [] for section in _SECTIONS}
+    failed = _check(first, sources, kept)
+    failed_first = dropped = len(failed)
     if failed:
+        problems = "\n".join(
+            f"- {section}: {claim.text} ({reason})" for section, claim, reason in failed
+        )
         fixes: list[BaseMessage] = [
             AIMessage(first.model_dump_json()),
-            HumanMessage(_FIX.format(problems="\n".join(_explain(failed, sources)))),
+            HumanMessage(_FIX.format(problems=problems)),
         ]
         second, more = _ask(chain, {**asked, "fixes": fixes})
         used = (used[0] + more[0], used[1] + more[1])
-        replacements, _ = _check(second, sources)
-        said = {_plain(claim.text) for claims in kept.values() for claim in claims}
-        for section in _SECTIONS:
-            # A line can only be replaced, so extra and repeated ones are ignored.
-            new = [c for c in replacements[section] if _plain(c.text) not in said]
-            fixed = new[: len(failed.get(section, []))]
-            kept[section] += fixed
-            dropped += len(failed.get(section, [])) - len(fixed)
+        before = sum(map(len, kept.values()))
+        # A line can only be replaced, so there's no room for extra ones.
+        _check(second, sources, kept, Counter(section for section, _, _ in failed))
+        dropped -= sum(map(len, kept.values())) - before
     if not any(kept.values()):
         msg = "nothing the model wrote could be traced to a real posting"
         raise GenerateError(msg)
@@ -200,7 +206,7 @@ def write(
             nice_to_haves=tuple(kept["nice_to_haves"]),
         ),
         sources=tuple(sources),
-        failed_first=sum(map(len, failed.values())),
+        failed_first=failed_first,
         dropped=dropped,
         input_tokens=used[0],
         output_tokens=used[1],
@@ -243,30 +249,36 @@ def _ask(
 
 
 def _check(
-    draft: Draft, sources: Sequence[Source]
-) -> tuple[dict[str, list[Claim]], dict[str, list[Claim]]]:
-    kept: dict[str, list[Claim]] = {section: [] for section in _SECTIONS}
-    failed: dict[str, list[Claim]] = {}
-    said: set[str] = set()
-    for section in _SECTIONS:
-        for claim in getattr(draft, section):
-            if _plain(claim.text) in said:
-                continue
-            said.add(_plain(claim.text))
-            if problem(claim, sources):
-                failed.setdefault(section, []).append(claim)
-            else:
-                kept[section].append(claim)
-    return kept, failed
+    draft: Draft,
+    sources: Sequence[Source],
+    kept: dict[str, list[Claim]],
+    room: Counter[str] | None = None,
+) -> list[tuple[str, Claim, str]]:
+    """Add the lines that pass to ``kept``, and return the others with the reason."""
+    failed = []
+    start = {section: len(claims) for section, claims in kept.items()}
+    lines = [claim for claims in kept.values() for claim in claims]
+    said = {_plain(claim.text) for claim in lines}
+    cited = Counter(claim.source for claim in lines)
+    # One from each section in turn, so the limit doesn't empty the last ones.
+    rows = zip_longest(*(getattr(draft, section) for section in _SECTIONS))
+    for section, claim in (
+        pair for row in rows for pair in zip(_SECTIONS, row, strict=True)
+    ):
+        if claim is None or _plain(claim.text) in said:
+            continue
+        said.add(_plain(claim.text))
+        reason = problem(claim, sources)
+        if not reason and cited[claim.source] >= _MOST_LINES_FROM_ONE:
+            reason = f"{cited[claim.source]} other lines already cite source "
+            reason += str(claim.source)
+        if reason:
+            failed.append((section, claim, reason))
+        elif room is None or room[section] > len(kept[section]) - start[section]:
+            kept[section].append(claim)
+            cited[claim.source] += 1
+    return failed
 
 
 def _plain(text: str) -> str:
     return " ".join(text.casefold().split())
-
-
-def _explain(
-    failed: dict[str, list[Claim]], sources: Sequence[Source]
-) -> Iterator[str]:
-    for section, claims in failed.items():
-        for claim in claims:
-            yield f"- {section}: {claim.text} ({problem(claim, sources)})"
