@@ -61,6 +61,18 @@ module shutoff 'shutoff.bicep' = {
   }
 }
 
+module app 'app.bicep' = {
+  name: 'freshrubric-app'
+  scope: group
+  params: {
+    location: location
+    tags: tags
+    postingsAccountName: resources.outputs.storageAccountName
+    searchServiceName: resources.outputs.searchServiceName
+    insightsName: resources.outputs.insightsName
+  }
+}
+
 // Cost data is up to a day late, so this is only the shutoff's backup (ADR-0010a).
 resource budget 'Microsoft.Consumption/budgets@2026-06-01' = {
   name: 'freshrubric-${environmentName}'
@@ -112,3 +124,9 @@ output openAiAccountId string = resources.outputs.openAiAccountId
 
 @description('Set AZURE_OPENAI_URL to this for `freshrubric generate` and `freshrubric eval`.')
 output openAiUrl string = resources.outputs.openAiUrl
+
+@description('The hosted lookup, for publishing code and making access keys.')
+output appName string = app.outputs.name
+
+@description('Where the hosted lookup answers.')
+output appUrl string = app.outputs.url

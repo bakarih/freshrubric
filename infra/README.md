@@ -1,11 +1,13 @@
 # Azure infrastructure
 
-freshrubric's Azure resources, described in Bicep. The reasons are in [ADR-0008](../docs/adr/0008-azure-foundation.md), and [ADR-0010](../docs/adr/0010-spending-shutoff.md) for the shutoff.
+freshrubric's Azure resources, described in Bicep. The reasons are in [ADR-0008](../docs/adr/0008-azure-foundation.md), [ADR-0010](../docs/adr/0010-spending-shutoff.md) for the shutoff, and [ADR-0012](../docs/adr/0012-hosted-retrieval.md) for the hosted lookup.
 
 | File | What it holds |
 |---|---|
 | `main.bicep` | The resource group, the monthly budget and the daily token limits |
 | `resources.bicep` | Storage, AI Search, Azure OpenAI for embeddings, logs, and the deployer's roles |
+| `app.bicep` | The hosted lookup, its own storage, and its roles |
+| `package.sh` | Builds the code package for the hosted lookup |
 | `shutoff.bicep` | Pauses every AI model when a daily token limit or the budget is reached |
 | `main.bicepparam` | Settings. Personal values are read from the environment |
 | `bicepconfig.json` | Lint rules, set to fail the build |
@@ -74,6 +76,40 @@ This costs a little each time.
 ```bash
 export AZURE_OPENAI_URL=$(az deployment sub show --name freshrubric --query properties.outputs.openAiUrl.value --output tsv)
 uv run freshrubric generate job-description "backend engineer"
+```
+
+## Publish the lookup service
+
+Deploying creates an empty app. This puts the code in it, and again after each change to it. The build refuses to reuse an old `dist/app`, so remove that folder and `dist/app.zip` first.
+
+```bash
+export FRESHRUBRIC_APP=$(az deployment sub show --name freshrubric --query properties.outputs.appName.value --output tsv)
+infra/package.sh
+az functionapp deployment source config-zip --resource-group rg-freshrubric-dev --name "$FRESHRUBRIC_APP" --src dist/app.zip --build-remote true
+```
+
+Then make a key for each environment that calls it. Azure picks the value, and `--output none` keeps it off the screen.
+
+```bash
+for caller in spectrumhire-staging spectrumhire-production; do
+  az functionapp keys set --resource-group rg-freshrubric-dev --name "$FRESHRUBRIC_APP" --key-type functionKeys --key-name "$caller" --output none
+done
+```
+
+Running that again replaces the keys, and callers stop working until they have the new ones. To give a key to a caller, send it straight into that caller's secret store, so it's never printed or saved:
+
+```bash
+az functionapp keys list --resource-group rg-freshrubric-dev --name "$FRESHRUBRIC_APP" --query 'functionKeys."spectrumhire-staging"' --output tsv | <command that stores a secret>
+```
+
+Check it. Without a key the answer is `401`. With one it's `200`, or `503` until a refresh has recorded when it last checked the job boards.
+
+```bash
+export FRESHRUBRIC_URL=$(az deployment sub show --name freshrubric --query properties.outputs.appUrl.value --output tsv)
+curl --silent --output /dev/null --write-out '%{http_code}\n' "$FRESHRUBRIC_URL/v1/health"
+az functionapp keys list --resource-group rg-freshrubric-dev --name "$FRESHRUBRIC_APP" --query 'functionKeys."spectrumhire-staging"' --output tsv |
+  sed 's/^/x-functions-key: /' |
+  curl --silent --output /dev/null --write-out '%{http_code}\n' --header @- "$FRESHRUBRIC_URL/v1/health"
 ```
 
 ## If the models get paused

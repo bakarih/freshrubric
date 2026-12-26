@@ -49,7 +49,7 @@ Each environment that calls freshrubric gets its own named key, sent in the `x-f
 
 ### ADR-0012e: The service has its own sign-in
 
-It signs in as itself, with a managed identity. It can search the index and write to its own storage, and nothing else. The search service turns each lookup into a vector itself, with the key it already holds (ADR-0009e), so this service holds no Azure keys. It can't change the index.
+It signs in as itself, with a managed identity. It can search the index, and read and write the stored postings and its own files. Nothing else. The search service turns each lookup into a vector itself, with the key it already holds (ADR-0009e), so this service holds no Azure keys. It can't change the index.
 
 ### ADR-0012f: A nightly refresh, in two steps
 
@@ -74,6 +74,16 @@ Search always returns its nearest matches, and the scores of a hybrid search are
 - **The excerpt is one unbroken passage.** It's the one that names the most skills, and after that the one that starts where the posting describes the work.
 
 **This prefers missing a posting to showing a wrong one.** *AI Platform Engineer* doesn't fit *AI Engineer*, for example. The alternatives were a cutoff on how close the vectors are, which needs tuning against the real index, and asking a model, which is slower and costs money on every lookup. The test roles in the eval will show how much this misses.
+
+### ADR-0012i: What it adds in Azure
+
+| New | Why |
+|---|---|
+| A Flex Consumption plan with one Function App | Runs the lookup and the refresh |
+| A second storage account | Holds the app's code package and access keys. The search service holds a key to the first account (ADR-0008b), and shouldn't be able to reach these. This account has no usable key at all |
+
+- **Access keys are made by command, not in Bicep.** A template would either have to carry the value or could renew the key on a later deployment, which would lock callers out.
+- **Code is published from the maintainer's machine** until M8, with an Entra sign-in. `infra/package.sh` builds the package from committed files and the locked library versions, and Azure installs those libraries itself.
 
 ## Consequences
 
