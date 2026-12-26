@@ -71,6 +71,7 @@ Search always returns its nearest matches, and the scores of a hybrid search are
 - **The role's main words have to stand together in the posting's title,** in any order. *Manager, Engineering* fits *Engineering Manager*. *Product Marketing Manager* doesn't fit *Product Manager*.
 - **They can go past a comma or a dash only if nothing else follows it there.** *Manager, Engineering* fits, but *Director, Product Design* isn't a product manager.
 - **Level words don't count,** and a few words mean the same: *developer* and *engineer*, or *lead*, *head* and *manager*. An internship only fits a role that is one.
+- **A slash offers a choice.** *AI/ML Engineer* fits both *AI Engineer* and *Machine Learning Engineer*.
 - **Postings at the level that was asked for come first,** then those that name more of the skills.
 - **The excerpt is one unbroken passage.** It's the one that names the most skills, and after that the one that starts where the posting describes the work.
 
@@ -96,4 +97,4 @@ Search always returns its nearest matches, and the scores of a hybrid search are
 
 ## Later notes
 
-- **2026-12-26, the title rules on real titles:** 44 roles were tried against all 5,760 open postings at the 18 companies. Twelve jobs that none of them hires for, such as a nurse or a plumber, got nothing. Of the other 32, only *Financial Analyst* did. The first try let about 1 in 23 *Product Manager* matches through wrongly, which led to the rule about commas and dashes. `python -m freshrubric.evals.lookups` tries 25 roles on the real index.
+- **2026-12-26, the title rules on real titles:** 44 roles were tried against all 5,760 open postings at the 18 companies. Twelve jobs that none of them hires for, such as a nurse or a plumber, got nothing. Of the other 32, only *Financial Analyst* did. The first try let about 1 in 24 *Product Manager* matches through wrongly, which led to the rule about commas and dashes. `python -m freshrubric.evals.lookups` tries 25 roles on the real index.

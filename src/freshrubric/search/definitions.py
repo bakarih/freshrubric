@@ -48,7 +48,7 @@ _VECTOR_ALGORITHM: Final = "hnsw"
 _VECTORIZER: Final = "azure-openai"
 # 07:00 UTC, an hour after the job boards are checked (ADR-0012f). A date in the past
 # only sets the time of day.
-_FIRST_NIGHT: Final = datetime(2027, 1, 1, 7, tzinfo=UTC)
+_FIRST_NIGHT: Final = datetime(2026, 12, 1, 7, tzinfo=UTC)
 # Title and company come first, so there's text to embed without a description.
 _EMBEDDED_TEXT: Final = (
     "=$(/document/title) + '\n' + $(/document/company) + '\n' + "

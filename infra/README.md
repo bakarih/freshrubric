@@ -139,7 +139,11 @@ az rest --method get --url "https://management.azure.com$AZURE_OPENAI_ACCOUNT_ID
 An email arrives when boards have failed two nights in a row, and every night after that until they work. It also arrives straight away if the app can't use the storage account. To see which board and why, open the Application Insights resource in the Azure portal, choose Logs, and run:
 
 ```kusto
-traces | where timestamp > ago(3d) and message contains " failed: " | project timestamp, message
+union
+  (traces | where message contains " failed: " | project timestamp, message),
+  (exceptions | project timestamp, message = outerMessage)
+| where timestamp > ago(3d)
+| order by timestamp desc
 ```
 
 A company that has moved to another job board fails every night. Take it out of the seed list, or fix its entry. Until then its last good postings stay in search.
