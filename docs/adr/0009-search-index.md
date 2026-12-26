@@ -82,6 +82,7 @@ The careers-page fetch (ADR-0001h) moves from M5 to a new M5b, planned separatel
 
 **2026-12-25, first build:** all 1,567 open postings were indexed in one run of about 9 minutes, with no failures. The ids in the index and in storage matched exactly.
 
+- **Size:** Azure reports 15.1 MB of storage and a vector index of 9.9 MB, against the 50 MB limit. The 3 MB of vectors estimated above was too low.
 - **The token cap sets the pace,** at about 120 postings a minute. A list of companies several times longer would take more than one run.
 - **Runs need a gap.** The free tier refuses a third run within 3 minutes. `index run` waits.
 - **Azure rechecks postings changed in the 30 seconds before the last run,** so a run right after another can process a few again.
