@@ -67,11 +67,20 @@ Then search the open jobs:
 uv run freshrubric search "backend engineer"
 ```
 
+## Generate
+
+This costs a little each time.
+
+```bash
+export AZURE_OPENAI_URL=$(az deployment sub show --name freshrubric --query properties.outputs.openAiUrl.value --output tsv)
+uv run freshrubric generate job-description "backend engineer"
+```
+
 ## If the models get paused
 
 An email says which limit was reached. Searching and indexing fail until the models are resumed.
 
-1. Find out what used the tokens. Runs of `index run` and `search` are the only things that should.
+1. Find out what used the tokens. Only `index run`, `search`, `generate` and `eval` should.
 2. Wait until the last 24 hours are back under the limit. Before that, the alert pauses the models again.
 3. Deploy again, as above. That resumes them.
 

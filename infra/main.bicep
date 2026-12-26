@@ -25,6 +25,7 @@ param budgetStartDate string
 @description('Tokens each model may use in 24 hours before every model is paused (ADR-0010a).')
 param dailyTokenLimits object = {
   'text-embedding-3-small': 3000000
+  'gpt-5.4-mini': 500000
 }
 
 var tags = {
@@ -108,3 +109,6 @@ output storageAccountId string = resources.outputs.storageAccountId
 
 @description('Set AZURE_OPENAI_ACCOUNT_ID to this for `freshrubric index setup`.')
 output openAiAccountId string = resources.outputs.openAiAccountId
+
+@description('Set AZURE_OPENAI_URL to this for `freshrubric generate` and `freshrubric eval`.')
+output openAiUrl string = resources.outputs.openAiUrl
