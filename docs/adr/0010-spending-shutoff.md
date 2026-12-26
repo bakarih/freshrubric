@@ -71,3 +71,12 @@ The shutoff is triggered for real with a very low limit, and the time it takes i
 - **Resumed too early:** the model was paused again about 9 minutes later.
 - **The repeating alert also repeated its email.** Azure sends one every 5 to 10 minutes while the limit is exceeded. Each limit now has two alerts: one repeats the pause, and one emails once. In the test, two pauses 10 minutes apart came with one email alert.
 - **The budget path is still untested.** Azure refuses test messages on a free trial ("Free subscription not supported"), so that waits for the upgrade. The budget starts the same alert group as the token alert, which worked every time.
+
+**2026-12-26 (UTC), the chat model:** the limit was set to 1,000 tokens for the test, and one call used 2,025.
+
+- **The workflow paused both models 5 min 16 s after the call.** Embeddings were refused right away, but the chat model kept answering.
+- **The pause spreads slowly for this model.** Azure said "Paused" at once, but the first refusals came about 5 minutes later. After 11 minutes about 1 call in 5 still got through, and it took 18 minutes until every call was refused. Microsoft's docs don't mention the delay.
+- **What that can cost:** about 23 minutes at the per-minute limit, or about $6 if every token were output. The limit applies whether the model is paused or not.
+- **Azure's "Paused" isn't proof.** To check a shutoff, call the model.
+- **The budget path works.** After the upgrade, Azure accepted a budget test message, and both models were marked paused within 7 seconds.
+- **Resuming is slow too:** about 14 minutes until every chat call worked. A few refusals can still turn up after that.

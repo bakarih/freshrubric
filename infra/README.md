@@ -82,7 +82,7 @@ An email says which limit was reached. Searching and indexing fail until the mod
 
 1. Find out what used the tokens. Only `index run`, `search`, `generate` and `eval` should.
 2. Wait until the last 24 hours are back under the limit. Before that, the alert pauses the models again.
-3. Deploy again, as above. That resumes them.
+3. Deploy again, as above. That resumes them. The chat model can take 15 minutes to answer every call again, and about as long to stop after a pause.
 
 To see whether they're paused:
 
