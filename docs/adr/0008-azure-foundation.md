@@ -1,6 +1,6 @@
 # ADR-0008: The Azure foundation
 
-- **Status:** Accepted
+- **Status:** Accepted. Shutoff timing amended by [ADR-0009](0009-search-index.md).
 - **Date:** 2026-12-25
 - **Deciders:** Bakari Holmes
 - **Builds on:** [ADR-0001](0001-reality-grounding-layer.md) (b, e and g), [ADR-0007](0007-storage-layout-and-local-pipeline.md).
@@ -45,6 +45,8 @@ So the storage account has to keep shared-key access on. Nothing else uses it.
 - **Free or near-free tiers only,** as in ADR-0001g. Logs have a daily cap that keeps them inside the free 5 GB a month.
 - **A $20 monthly budget** emails at 50%, 80% and 100%.
 - **The automatic shutoff moves from M7 to M6** and has to work before the first Azure OpenAI call. ADR-0001g's design doesn't change, only the timing: once the account is pay-as-you-go, nothing else would stop a runaway bill.
+
+*Amended by [ADR-0009a](0009-search-index.md#adr-0009a-hybrid-search-now-while-the-trial-limits-spending): embeddings may be used before the shutoff exists, but only while the free trial's spending limit is on.*
 
 ### ADR-0008e: Deployments are previewed, then approved
 
