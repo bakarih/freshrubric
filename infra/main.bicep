@@ -22,6 +22,11 @@ param budgetAmount int = 20
 @description('The first of the month the budget is created in. Azure refuses an earlier month.')
 param budgetStartDate string
 
+@description('Tokens each model may use in 24 hours before every model is paused (ADR-0010a).')
+param dailyTokenLimits object = {
+  'text-embedding-3-small': 3000000
+}
+
 var tags = {
   application: 'freshrubric'
   environment: environmentName
@@ -43,7 +48,19 @@ module resources 'resources.bicep' = {
   }
 }
 
-// Sends emails only. It can't stop spending (ADR-0008d).
+module shutoff 'shutoff.bicep' = {
+  name: 'freshrubric-shutoff'
+  scope: group
+  params: {
+    location: location
+    tags: tags
+    openAiAccountName: resources.outputs.openAiAccountName
+    dailyTokenLimits: dailyTokenLimits
+    alertEmail: alertEmail
+  }
+}
+
+// Cost data is up to a day late, so this is only the shutoff's backup (ADR-0010a).
 resource budget 'Microsoft.Consumption/budgets@2026-06-01' = {
   name: 'freshrubric-${environmentName}'
   properties: {
@@ -74,6 +91,7 @@ resource budget 'Microsoft.Consumption/budgets@2026-06-01' = {
         thresholdType: 'Actual'
         threshold: 100
         contactEmails: [alertEmail]
+        contactGroups: [shutoff.outputs.alertGroupId]
       }
     }
   }

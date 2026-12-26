@@ -96,8 +96,8 @@ resource searchUser 'Microsoft.Authorization/roleAssignments@2022-04-01' = [
   }
 ]
 
-// Turns postings and searches into vectors (ADR-0009a). Only allowed before the
-// automatic shutoff exists while the subscription is a free trial.
+// Turns postings and searches into vectors (ADR-0009a). Every deployment here
+// needs a daily limit in main.bicep (ADR-0010a).
 resource openAi 'Microsoft.CognitiveServices/accounts@2026-11-01' = {
   name: 'oai-${suffix}'
   location: location
@@ -128,6 +128,8 @@ resource openAi 'Microsoft.CognitiveServices/accounts@2026-11-01' = {
       }
       // Vectors from different versions can't be compared.
       versionUpgradeOption: 'NoAutoUpgrade'
+      // So deploying resumes a model that the shutoff paused (ADR-0010b).
+      deploymentState: 'Running'
     }
   }
 }
@@ -163,3 +165,4 @@ output storageAccountUrl string = storage.properties.primaryEndpoints.blob
 output storageAccountId string = storage.id
 output searchUrl string = search.properties.endpoint
 output openAiAccountId string = openAi.id
+output openAiAccountName string = openAi.name
