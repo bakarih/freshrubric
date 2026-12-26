@@ -2,6 +2,8 @@ import pytest
 
 from freshrubric.postings.text import html_to_text, tidy_text
 
+IMAGE = "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4="
+
 
 def test_paragraphs_become_separate_lines() -> None:
     html = "<p>First paragraph.</p><p>Second   paragraph.</p>"
@@ -66,3 +68,18 @@ def test_tidy_text_keeps_single_line_breaks() -> None:
 
 def test_tidy_text_of_blank_input_is_empty() -> None:
     assert tidy_text(" \n\N{NO-BREAK SPACE}\n ") == ""
+
+
+@pytest.mark.parametrize("image", ["[data:image/png;base64,iVBOR+/w0==]", IMAGE])
+def test_embedded_images_are_dropped(image: str) -> None:
+    raw = f"A normal week:\n\n{image}\n\nWe also meet in person."
+    assert tidy_text(raw) == "A normal week:\n\nWe also meet in person."
+
+
+def test_brackets_and_text_around_an_embedded_image_are_kept() -> None:
+    assert tidy_text(f"See [this {IMAGE} chart]") == "See [this chart]"
+
+
+def test_talking_about_data_is_not_an_image() -> None:
+    text = "You own our data: images, base64 and all [data:image or not]."
+    assert tidy_text(text) == text

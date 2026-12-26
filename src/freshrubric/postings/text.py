@@ -31,6 +31,8 @@ _SKIPPED_TAGS = frozenset({"script", "style"})
 _INLINE_SPACE = re.compile(r"[^\S\n]+")
 _SOURCE_WHITESPACE = re.compile(r"\s+")
 _BLANK_RUNS = re.compile(r"\n{3,}")
+_IMAGE = r"data:image/[\w.+-]+;base64,[A-Za-z0-9+/=]*"
+_EMBEDDED_IMAGE = re.compile(rf"\[{_IMAGE}\]|{_IMAGE}")
 
 
 class _TextCollector(HTMLParser):
@@ -74,7 +76,9 @@ def tidy_text(text: str) -> str:
     """Tidy plain text from a board or from converted HTML.
 
     Runs of spaces (non-breaking ones included) collapse to one, each line is
-    stripped, and runs of blank lines collapse to a single blank line.
+    stripped, and runs of blank lines collapse to a single blank line. Images
+    embedded in the text are dropped: some boards include them, and one can be
+    hundreds of times longer than the words around it.
 
     Args:
         text: The plain text to tidy.
@@ -82,6 +86,7 @@ def tidy_text(text: str) -> str:
     Returns:
         The tidied text, with no leading or trailing whitespace.
     """
+    text = _EMBEDDED_IMAGE.sub("", text)
     lines = (_INLINE_SPACE.sub(" ", line).strip() for line in text.split("\n"))
     return _BLANK_RUNS.sub("\n\n", "\n".join(lines)).strip()
 
