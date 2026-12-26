@@ -24,7 +24,7 @@ A successful answer looks like [`found.json`](examples/found.json):
 | `contract` | The version, `1.0` |
 | `requestId` | Names this answer in freshrubric's logs |
 | `checkedAt` | When the job boards were last checked |
-| `postings` | Up to `limit` postings, best first. **An empty list is a normal answer** |
+| `postings` | Up to `limit` postings. Those at the `level` you asked for come first, then those that name more of the `skills`. **An empty list is a normal answer** |
 
 Each posting has:
 
@@ -69,7 +69,7 @@ A real quote doesn't prove the claim beside it.
 
 ## Changes
 
-New optional fields can appear in version 1 at any time, so ignore fields you don't know and accept any `contract` that starts with `1.`. Renaming, removing or tightening a field needs `/v2/`, with both versions running for at least 30 days.
+New optional fields and new addresses can appear in version 1 at any time, so ignore fields you don't know and accept any `contract` that starts with `1.`. Renaming, removing or tightening a field needs `/v2/`, with both versions running for at least 30 days.
 
 ## Examples
 

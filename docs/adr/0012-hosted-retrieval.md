@@ -63,6 +63,17 @@ The version is in the address. New optional fields can be added to version 1. Re
 
 The example answers live in this repo. freshrubric's tests fail if its answers stop matching them, and a caller builds its stand-in for freshrubric from a fixed copy.
 
+### ADR-0012h: A posting fits when its title says it's the same job
+
+Search always returns its nearest matches, and the scores of a hybrid search are only ranks, so they can't say that nothing is close. Titles can.
+
+- **The role's main words have to stand together in the posting's title,** in any order. *Manager, Engineering* fits *Engineering Manager*. *Product Marketing Manager* doesn't fit *Product Manager*.
+- **Level words don't count,** and a few words mean the same: *developer* and *engineer*, or *lead*, *head* and *manager*. An internship only fits a role that is one.
+- **Postings at the level that was asked for come first,** then those that name more of the skills.
+- **The excerpt is one unbroken passage.** It's the one that names the most skills, and after that the one that starts where the posting describes the work.
+
+**This prefers missing a posting to showing a wrong one.** *AI Platform Engineer* doesn't fit *AI Engineer*, for example. The alternatives were a cutoff on how close the vectors are, which needs tuning against the real index, and asking a model, which is slower and costs money on every lookup. The test roles in the eval will show how much this misses.
+
 ## Consequences
 
 - **New dependency:** `azure-functions`, when the service is built.
