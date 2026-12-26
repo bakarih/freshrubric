@@ -41,7 +41,7 @@ def connect() -> Backend:
     clients = sign_in(os.environ[_SEARCH_URL], credential)
     return Backend(
         postings=clients.indexes.get_search_client(INDEX_NAME),
-        store=BlobStore.sign_in(os.environ[_STORAGE_URL], credential),
+        store=BlobStore.sign_in(os.environ[_STORAGE_URL], credential, create=False),
     )
 
 
@@ -53,7 +53,8 @@ def check_boards() -> None:
         RefreshError: If boards have failed two nights in a row.
         StorageError: If the storage account can't be used.
     """
-    store = BlobStore.sign_in(os.environ[_STORAGE_URL], ManagedIdentityCredential())
+    credential = ManagedIdentityCredential()
+    store = BlobStore.sign_in(os.environ[_STORAGE_URL], credential, create=False)
     with build_client() as client:
         refresh(load_seeds(), client, store, now=lambda: datetime.now(UTC))
 
