@@ -439,3 +439,26 @@ def test_generate_needs_the_azure_openai_address(
     assert stop.value.code == 2
     assert "AZURE_OPENAI_URL" in capsys.readouterr().err
     assert service.searches == []
+
+
+def test_eval_reports_every_role(
+    service: FakeService,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    service.found = [JOB]
+    good = draft(requirements=[line("Know Python", "APIs in Python")])
+    _use_model(monkeypatch, FakeModel(good))
+    assert cli.main(["eval"]) == 0
+    captured = capsys.readouterr()
+    assert "Lines whose citation passed the first time: 15 of 15 (100%)" in captured.out
+    # Shows progress, because it takes minutes.
+    assert captured.err.splitlines()[0] == "Done: backend engineer"
+    assert len(captured.err.splitlines()) == 15
+
+
+def test_eval_fails_when_a_role_does(
+    service: FakeService, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _use_model(monkeypatch, FakeModel())
+    assert cli.main(["eval"]) == 1
