@@ -8,8 +8,11 @@ from azure.identity import AzureCliCredential
 from azure.storage.blob import BlobServiceClient
 
 from freshrubric import cli
+from freshrubric.search.clients import SearchClients
+from freshrubric.search.keys import OpenAIConnection
 from freshrubric.sources.http import build_client
 from freshrubric.storage import BlobStore, FolderStore
+from tests.search.fakes import FakeService, execution
 
 FIXTURES = Path(__file__).parent / "fixtures"
 BODIES = {
@@ -19,6 +22,11 @@ BODIES = {
 }
 ENV = "AZURE_STORAGE_CONNECTION_STRING"
 URL_ENV = "AZURE_STORAGE_ACCOUNT_URL"
+SEARCH_ENV = {
+    "AZURE_SEARCH_URL": "https://srch-acme.search.windows.net",
+    "AZURE_STORAGE_ACCOUNT_ID": "the-storage-id",
+    "AZURE_OPENAI_ACCOUNT_ID": "the-openai-id",
+}
 
 
 @pytest.fixture(autouse=True)
@@ -35,6 +43,8 @@ def boards(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> set[str]:
     monkeypatch.setattr(cli, "build_client", lambda: build_client(transport))
     monkeypatch.delenv(ENV, raising=False)
     monkeypatch.delenv(URL_ENV, raising=False)
+    for name in SEARCH_ENV:
+        monkeypatch.delenv(name, raising=False)
     monkeypatch.chdir(tmp_path)
     return broken
 
@@ -200,8 +210,104 @@ def test_a_storage_error_is_one_line_not_a_traceback(
     assert error.count("\n") == 1
 
 
-@pytest.mark.parametrize("arguments", [[], ["ingest", "--blob", "--out", "x"]])
+@pytest.mark.parametrize(
+    "arguments", [[], ["ingest", "--blob", "--out", "x"], ["index"]]
+)
 def test_unclear_commands_are_refused(arguments: list[str]) -> None:
     with pytest.raises(SystemExit) as stopped:
         cli.main(arguments)
     assert stopped.value.code == 2
+
+
+@pytest.fixture
+def service(monkeypatch: pytest.MonkeyPatch) -> FakeService:
+    """A fake search service that the command signs in to."""
+    fake = FakeService()
+
+    def sign_in(url: str, credential: object) -> SearchClients:
+        assert url == SEARCH_ENV["AZURE_SEARCH_URL"]
+        assert isinstance(credential, AzureCliCredential)
+        return SearchClients(indexes=fake, indexers=fake)
+
+    def connection(account_id: str, *_: object) -> str:
+        assert account_id == "the-storage-id"
+        return "a-secret-connection"
+
+    def openai(account_id: str, *_: object) -> OpenAIConnection:
+        assert account_id == "the-openai-id"
+        return OpenAIConnection(url="https://oai-acme.openai.azure.com", key="k-one")
+
+    monkeypatch.setattr(cli, "sign_in", sign_in)
+    monkeypatch.setattr(cli, "storage_connection_string", connection)
+    monkeypatch.setattr(cli, "openai_connection", openai)
+    for name, value in SEARCH_ENV.items():
+        monkeypatch.setenv(name, value)
+    return fake
+
+
+def test_index_setup_builds_everything_and_shows_no_key(
+    service: FakeService, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert cli.main(["index", "setup"]) == 0
+    assert len(service.built) == 4
+    captured = capsys.readouterr()
+    assert "freshrubric index run" in captured.out
+    assert "secret" not in captured.out + captured.err
+    assert "k-one" not in captured.out + captured.err
+
+
+def test_index_run_reports_counts(
+    service: FakeService, capsys: pytest.CaptureFixture[str]
+) -> None:
+    service.looks = [[], [execution(1, items=12)]]
+    service.entries = 1567
+    assert cli.main(["index", "run"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[-2:] == ["12 processed, 0 failed", "1,567 postings can be searched"]
+
+
+def test_index_run_lists_failures_and_exits_with_1(
+    service: FakeService, capsys: pytest.CaptureFixture[str]
+) -> None:
+    failed = execution(
+        1, "transientFailure", items=3, message="too long", errors={"key-1": "bad"}
+    )
+    service.looks = [[], [failed]]
+    assert cli.main(["index", "run"]) == 1
+    captured = capsys.readouterr()
+    assert "3 processed, 1 failed" in captured.out
+    assert captured.err.splitlines() == ["key-1: bad", "Ended early: too long"]
+
+
+def test_index_run_needs_only_the_search_address(
+    service: FakeService, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("AZURE_STORAGE_ACCOUNT_ID")
+    monkeypatch.delenv("AZURE_OPENAI_ACCOUNT_ID")
+    service.looks = [[], [execution(1)]]
+    assert cli.main(["index", "run"]) == 0
+
+
+def test_index_setup_names_every_missing_variable(
+    service: FakeService,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.delenv("AZURE_STORAGE_ACCOUNT_ID")
+    monkeypatch.delenv("AZURE_OPENAI_ACCOUNT_ID")
+    with pytest.raises(SystemExit) as stopped:
+        cli.main(["index", "setup"])
+    assert stopped.value.code == 2
+    error = capsys.readouterr().err
+    assert "AZURE_STORAGE_ACCOUNT_ID, AZURE_OPENAI_ACCOUNT_ID" in error
+    assert service.built == []
+
+
+def test_a_search_error_is_one_line_not_a_traceback(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("AZURE_SEARCH_URL", "http://srch-acme")
+    assert cli.main(["index", "run"]) == 1
+    error = capsys.readouterr().err
+    assert error.startswith("Stopped: the search service address")
+    assert error.count("\n") == 1

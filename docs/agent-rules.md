@@ -32,6 +32,7 @@ Load behavior below is quoted or paraphrased from the Claude Code docs as of 202
 | [`bicep.md`](../.claude/rules/bicep.md) | `**/*.bicep`, `**/*.bicepparam`, `infra/**` | ADR-0001g, ADR-0004, ADR-0008, ADR-0009 |
 | [`sources.md`](../.claude/rules/sources.md) | `src/freshrubric/sources/**`, `tests/sources/**`, `tests/fixtures/**` | ADR-0005, ADR-0006, ADR-0001a |
 | [`storage.md`](../.claude/rules/storage.md) | `src/freshrubric/storage/**`, `src/freshrubric/pipeline.py`, `tests/storage/**`, `tests/test_pipeline.py` | ADR-0007 |
+| [`search.md`](../.claude/rules/search.md) | `src/freshrubric/search/**`, `tests/search/**` | ADR-0009 |
 
 `sources.md` covers every job board's HTTP client and normalizer. The careers-page fetcher gets its own rule once M5b names its subpackage. A rule can't point at a path that hasn't been decided.
 

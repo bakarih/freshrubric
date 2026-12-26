@@ -1,4 +1,4 @@
-"""The ``freshrubric`` command (ADR-0007f)."""
+"""The ``freshrubric`` command (ADR-0007f, ADR-0009d)."""
 
 import argparse
 import logging
@@ -9,9 +9,15 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Final
 
+import httpx
 from azure.identity import AzureCliCredential
 
 from freshrubric.pipeline import BoardReport, run
+from freshrubric.search.clients import sign_in
+from freshrubric.search.errors import SearchError
+from freshrubric.search.index import count, set_up
+from freshrubric.search.index import run as run_index
+from freshrubric.search.keys import openai_connection, storage_connection_string
 from freshrubric.seeds import Seed, load_seeds
 from freshrubric.sources.http import build_client
 from freshrubric.storage import BlobStore, FolderStore, StorageError, Store
@@ -19,6 +25,9 @@ from freshrubric.storage.blob import DEFAULT_CONTAINER
 
 ACCOUNT_URL_VARIABLE: Final = "AZURE_STORAGE_ACCOUNT_URL"
 CONNECTION_STRING_VARIABLE: Final = "AZURE_STORAGE_CONNECTION_STRING"
+SEARCH_URL_VARIABLE: Final = "AZURE_SEARCH_URL"
+STORAGE_ID_VARIABLE: Final = "AZURE_STORAGE_ACCOUNT_ID"
+OPENAI_ID_VARIABLE: Final = "AZURE_OPENAI_ACCOUNT_ID"
 _DEFAULT_FOLDER: Final = Path("data")
 _COUNTS: Final = ("new", "changed", "unchanged", "closed", "reopened", "skipped")
 
@@ -30,13 +39,23 @@ def main(argv: Sequence[str] | None = None) -> int:
         argv: The arguments, or ``None`` to read the ones it was started with.
 
     Returns:
-        The exit code: 0 if every board was saved, 1 if a board or the storage
-        failed. Arguments that don't make sense exit with 2.
+        The exit code: 0 if everything worked, 1 if something failed. Arguments
+        or settings that don't make sense exit with 2.
     """
     # Azure's libraries log errors as well as raising them. Say each one once.
     logging.getLogger("azure").addHandler(logging.NullHandler())
     parser = _build_parser()
     options = parser.parse_args(argv)
+    try:
+        if options.command == "index":
+            return _index(parser, options)
+        return _ingest(parser, options)
+    except (StorageError, SearchError) as error:
+        print(f"Stopped: {' '.join(str(error).split())}", file=sys.stderr)
+        return 1
+
+
+def _ingest(parser: argparse.ArgumentParser, options: argparse.Namespace) -> int:
     seeds = load_seeds()
     if options.only:
         wanted = {token.casefold() for token in options.only}
@@ -54,24 +73,60 @@ def main(argv: Sequence[str] | None = None) -> int:
             f"--blob needs either {ACCOUNT_URL_VARIABLE} (Azure) or "
             f"{CONNECTION_STRING_VARIABLE} (Azurite) to be set, and not both"
         )
-    try:
-        store: Store
-        if options.blob:
-            store = (
-                BlobStore.sign_in(
-                    account_url, AzureCliCredential(), container=DEFAULT_CONTAINER
-                )
-                if account_url
-                else BlobStore.connect(connection_string, container=DEFAULT_CONTAINER)
+    store: Store
+    if options.blob:
+        store = (
+            BlobStore.sign_in(
+                account_url, AzureCliCredential(), container=DEFAULT_CONTAINER
             )
-            place = f"Blob container {DEFAULT_CONTAINER}"
-        else:
-            store = FolderStore(options.out)
-            place = str(options.out)
-        return _ingest(seeds, store, place)
-    except StorageError as error:
-        print(f"Stopped: {' '.join(str(error).split())}", file=sys.stderr)
-        return 1
+            if account_url
+            else BlobStore.connect(connection_string, container=DEFAULT_CONTAINER)
+        )
+        place = f"Blob container {DEFAULT_CONTAINER}"
+    else:
+        store = FolderStore(options.out)
+        place = str(options.out)
+    return _save(seeds, store, place)
+
+
+def _index(parser: argparse.ArgumentParser, options: argparse.Namespace) -> int:
+    credential = AzureCliCredential()
+    if options.action == "run":
+        (url,) = _settings(parser, SEARCH_URL_VARIABLE)
+        clients = sign_in(url, credential)
+        print("Indexing what's new. Azure may take a few minutes to start.")
+        report = run_index(clients.indexers)
+        print(f"{report.processed:,} processed, {report.failed:,} failed")
+        for error in report.errors:
+            print(error, file=sys.stderr)
+        if report.stopped:
+            print(f"Ended early: {report.stopped}", file=sys.stderr)
+        print(f"{count(clients.indexes):,} postings can be searched")
+        return 1 if report.failed or report.stopped else 0
+    url, storage_id, openai_id = _settings(
+        parser, SEARCH_URL_VARIABLE, STORAGE_ID_VARIABLE, OPENAI_ID_VARIABLE
+    )
+    clients = sign_in(url, credential)
+    with httpx.Client() as client:
+        connection_string = storage_connection_string(storage_id, credential, client)
+        openai = openai_connection(openai_id, credential, client)
+    set_up(
+        clients.indexes,
+        clients.indexers,
+        connection_string,
+        openai,
+        container=DEFAULT_CONTAINER,
+    )
+    print("The index is set up, and Azure has started filling it.")
+    print("`freshrubric index run` waits for that, then adds anything newer.")
+    return 0
+
+
+def _settings(parser: argparse.ArgumentParser, *names: str) -> tuple[str, ...]:
+    values = tuple(os.environ.get(name, "") for name in names)
+    if missing := [n for n, value in zip(names, values, strict=True) if not value]:
+        parser.error(f"set these first: {', '.join(missing)} (see infra/README.md)")
+    return values
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -104,10 +159,32 @@ def _build_parser() -> argparse.ArgumentParser:
             f"signed in with `az login`, or Azurite at {CONNECTION_STRING_VARIABLE}"
         ),
     )
+    index = commands.add_parser(
+        "index",
+        help="build the search index and keep it up to date",
+        description="Build the search index and keep it up to date.",
+    )
+    actions = index.add_subparsers(dest="action", required=True)
+    actions.add_parser(
+        "setup",
+        help="create or update the index; safe to repeat",
+        description=(
+            "Create or update the search index. Safe to repeat. Needs "
+            f"{SEARCH_URL_VARIABLE}, {STORAGE_ID_VARIABLE} and {OPENAI_ID_VARIABLE}."
+        ),
+    )
+    actions.add_parser(
+        "run",
+        help="index new and changed postings, and wait",
+        description=(
+            "Index new and changed postings, and wait until it's done. Needs "
+            f"{SEARCH_URL_VARIABLE}."
+        ),
+    )
     return parser
 
 
-def _ingest(seeds: Sequence[Seed], store: Store, place: str) -> int:
+def _save(seeds: Sequence[Seed], store: Store, place: str) -> int:
     with build_client() as client:
         reports = run(seeds, client, store, now=lambda: datetime.now(UTC))
     width = max(len(report.seed.company) for report in reports)

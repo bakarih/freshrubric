@@ -43,6 +43,23 @@ export AZURE_STORAGE_ACCOUNT_URL=$(az deployment sub show --name freshrubric --q
 uv run freshrubric ingest --blob
 ```
 
+## Build the search index
+
+`index setup` reads the storage key and the Azure OpenAI key with your sign-in and hands them to the search service. It doesn't show or save them. Run it once, and again if either key changes.
+
+```bash
+export AZURE_SEARCH_URL=$(az deployment sub show --name freshrubric --query properties.outputs.searchUrl.value --output tsv)
+export AZURE_STORAGE_ACCOUNT_ID=$(az deployment sub show --name freshrubric --query properties.outputs.storageAccountId.value --output tsv)
+export AZURE_OPENAI_ACCOUNT_ID=$(az deployment sub show --name freshrubric --query properties.outputs.openAiAccountId.value --output tsv)
+uv run freshrubric index setup
+```
+
+After each `ingest`, index what changed. The free search tier wants about 3 minutes between runs, so this may wait before it starts.
+
+```bash
+uv run freshrubric index run
+```
+
 ## Remove everything
 
 Deletes all stored postings as well.
