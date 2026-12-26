@@ -69,7 +69,7 @@ jobs:
       # sign-in (ADR-0008f). The values are placeholders.
       - name: Check infrastructure
         env:
-          FRESHRUBRIC_STORAGE_USER_ID: 00000000-0000-0000-0000-000000000000
+          FRESHRUBRIC_USER_ID: 00000000-0000-0000-0000-000000000000
           FRESHRUBRIC_ALERT_EMAIL: alerts@example.com
         run: |
           bicep="$RUNNER_TEMP/bicep"

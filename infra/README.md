@@ -5,7 +5,7 @@ freshrubric's Azure resources, described in Bicep. The reasons are in [ADR-0008]
 | File | What it holds |
 |---|---|
 | `main.bicep` | The resource group and the monthly budget |
-| `resources.bicep` | Storage, AI Search, logs, and one storage role |
+| `resources.bicep` | Storage, AI Search, Azure OpenAI for embeddings, logs, and the deployer's roles |
 | `main.bicepparam` | Settings. Personal values are read from the environment |
 | `bicepconfig.json` | Lint rules, set to fail the build |
 
@@ -16,7 +16,7 @@ You need the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli
 ```bash
 az login
 az account show --query "{subscription: name, user: user.name}"
-export FRESHRUBRIC_STORAGE_USER_ID=$(az ad signed-in-user show --query id --output tsv)
+export FRESHRUBRIC_USER_ID=$(az ad signed-in-user show --query id --output tsv)
 export FRESHRUBRIC_ALERT_EMAIL=you@example.com
 ```
 
@@ -36,7 +36,7 @@ az deployment sub what-if --name freshrubric --location centralus --parameters i
 az deployment sub create --name freshrubric --location centralus --parameters infra/main.bicepparam
 ```
 
-The first deployment took about 4 minutes. The storage role can take up to 10 minutes to start working, sometimes longer. Then save real postings to it:
+The first deployment took about 4 minutes. The roles can take up to 10 minutes to start working, sometimes longer. Then save real postings to it:
 
 ```bash
 export AZURE_STORAGE_ACCOUNT_URL=$(az deployment sub show --name freshrubric --query properties.outputs.storageAccountUrl.value --output tsv)

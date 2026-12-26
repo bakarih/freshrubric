@@ -7,10 +7,10 @@ param environmentName string = 'dev'
 @description('Has to support Flex Consumption as well as AI Search (ADR-0008a).')
 param location string = 'centralus'
 
-@description('The Entra object id of the person who may read and write the stored files.')
+@description('The Entra object id of the person who may use the stored files and the search service.')
 @minLength(36)
 @maxLength(36)
-param storageUserId string
+param userId string
 
 @description('Where budget alerts are sent.')
 @minLength(3)
@@ -38,7 +38,7 @@ module resources 'resources.bicep' = {
   scope: group
   params: {
     location: location
-    storageUserId: storageUserId
+    userId: userId
     tags: tags
   }
 }
@@ -81,3 +81,12 @@ resource budget 'Microsoft.Consumption/budgets@2026-06-01' = {
 
 @description('Set AZURE_STORAGE_ACCOUNT_URL to this for `freshrubric ingest --blob`.')
 output storageAccountUrl string = resources.outputs.storageAccountUrl
+
+@description('Set AZURE_SEARCH_URL to this for `freshrubric search` and `freshrubric index`.')
+output searchUrl string = resources.outputs.searchUrl
+
+@description('Set AZURE_STORAGE_ACCOUNT_ID to this for `freshrubric index setup`.')
+output storageAccountId string = resources.outputs.storageAccountId
+
+@description('Set AZURE_OPENAI_ACCOUNT_ID to this for `freshrubric index setup`.')
+output openAiAccountId string = resources.outputs.openAiAccountId
