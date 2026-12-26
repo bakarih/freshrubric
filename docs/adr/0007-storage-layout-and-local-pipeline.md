@@ -65,6 +65,15 @@ No Azure account or secret is involved.
 
 `freshrubric ingest` runs the pipeline and saves to `data/`, which git ignores. `--out` picks another folder, `--only` limits the companies, and `--blob` saves to Blob Storage instead. The connection string is read only from the `AZURE_STORAGE_CONNECTION_STRING` environment variable, because a flag would leave it in shell history. The command exits with an error if any board failed. It uses the standard library's `argparse`.
 
+### ADR-0007g: At most 250 postings from one company
+
+*Added 2026-12-26, with the longer company list ([ADR-0006c](0006-http-client-and-live-fetch.md#adr-0006c-the-seed-list)).*
+
+The free search tier holds about 5,000 postings at today's size, and three of the new companies post more than 600 jobs each. So a run keeps 250 postings from each board: the newest, taking turns between departments so that one large team doesn't crowd out the rest.
+
+- **A posting over the limit is left out on purpose,** so it leaves search the way an unlisted one does (ADR-0007b). Its `closed_at` then means "no longer kept", not always "taken down". The raw response still holds it.
+- **Eighteen companies at the limit would be 4,500 postings,** which fits. Past about 20, the limit has to drop, or the search tier has to change.
+
 ## Consequences
 
 - The indexer only sees postings that really changed, which keeps embedding costs down.

@@ -30,3 +30,63 @@ company = "Ashby"
 board = "ashby"
 board_token = "linear"
 company = "Linear"
+
+[[seeds]]
+board = "ashby"
+board_token = "openai"
+company = "OpenAI"
+
+[[seeds]]
+board = "greenhouse"
+board_token = "anthropic"
+company = "Anthropic"
+
+[[seeds]]
+board = "ashby"
+board_token = "mistral.ai"
+company = "Mistral"
+
+[[seeds]]
+board = "ashby"
+board_token = "cohere"
+company = "Cohere"
+
+[[seeds]]
+board = "ashby"
+board_token = "perplexity"
+company = "Perplexity"
+
+[[seeds]]
+board = "greenhouse"
+board_token = "scaleai"
+company = "Scale AI"
+
+[[seeds]]
+board = "greenhouse"
+board_token = "databricks"
+company = "Databricks"
+
+[[seeds]]
+board = "greenhouse"
+board_token = "doordashusa"
+company = "DoorDash"
+
+[[seeds]]
+board = "greenhouse"
+board_token = "coinbase"
+company = "Coinbase"
+
+[[seeds]]
+board = "greenhouse"
+board_token = "reddit"
+company = "Reddit"
+
+[[seeds]]
+board = "ashby"
+board_token = "notion"
+company = "Notion"
+
+[[seeds]]
+board = "ashby"
+board_token = "ramp"
+company = "Ramp"

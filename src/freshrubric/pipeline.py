@@ -13,13 +13,21 @@ from urllib.parse import quote
 import httpx
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from freshrubric.postings import JobPosting, NormalizeResult, UtcDatetime
+from freshrubric.postings import (
+    JobPosting,
+    NormalizeResult,
+    SkippedPosting,
+    UtcDatetime,
+)
 from freshrubric.seeds import Seed
 from freshrubric.sources.common import describe
 from freshrubric.sources.fetch import fetch_payload, normalize_payload
 from freshrubric.sources.http import FetchError
 from freshrubric.storage import StorageError, Store
 
+# The free search tier holds about 5,000 postings in all (ADR-0007g).
+MOST_PER_BOARD: Final = 250
+_LONG_AGO: Final = datetime.min.replace(tzinfo=UTC)
 # The blob metadata the search indexer uses to drop closed jobs (ADR-0007b).
 _OPEN: Final = {"closed": "false"}
 _CLOSED: Final = {"closed": "true"}
@@ -36,7 +44,7 @@ class BoardReport:
         unchanged: Postings left as they were.
         closed: Postings marked closed.
         reopened: Closed postings that came back.
-        skipped: Postings the normalizer left out.
+        skipped: Postings the normalizer left out, or over the board's limit.
         error: Why the board failed, or ``None``. A failed board changes no
             postings.
     """
@@ -81,6 +89,7 @@ def run(
     store: Store,
     *,
     now: Callable[[], datetime],
+    most: int = MOST_PER_BOARD,
 ) -> tuple[BoardReport, ...]:
     """Fetch each seed's board in turn and save what changed.
 
@@ -91,6 +100,7 @@ def run(
         client: The client from ``build_client``.
         store: Where to save.
         now: Gives the current time, with a timezone.
+        most: The most postings to keep for each board.
 
     Returns:
         One report per seed, in order.
@@ -100,12 +110,12 @@ def run(
             and the next run picks up where it left off.
     """
     return tuple(
-        _run_board(seed, client, store, now().astimezone(UTC)) for seed in seeds
+        _run_board(seed, client, store, now().astimezone(UTC), most) for seed in seeds
     )
 
 
 def _run_board(
-    seed: Seed, client: httpx.Client, store: Store, when: datetime
+    seed: Seed, client: httpx.Client, store: Store, when: datetime, most: int
 ) -> BoardReport:
     try:
         payload = fetch_payload(seed, client)
@@ -122,7 +132,39 @@ def _run_board(
     if not result.postings and (unreadable or state.open_ids()):
         problem = f": {unreadable[0].reason}" if unreadable else ""
         return BoardReport(seed=seed, error=f"no readable postings{problem}")
-    return _save(store, seed, state, result, when)
+    return _save(store, seed, state, _within_limit(result, most), when)
+
+
+def _within_limit(result: NormalizeResult, most: int) -> NormalizeResult:
+    """Keep a large board's newest postings, taking turns between departments.
+
+    The rest are left out on purpose, so they leave search like closed ones.
+    """
+    newest_first = sorted(
+        result.postings,
+        key=lambda posting: (posting.posted_at or _LONG_AGO, posting.source_id),
+        reverse=True,
+    )
+    departments: Counter[str | None] = Counter()
+    turns: list[tuple[int, str]] = []
+    for posting in newest_first:
+        turns.append((departments[posting.department], posting.source_id))
+        departments[posting.department] += 1
+    turns.sort(key=lambda turn: turn[0])
+    kept = {source_id for _, source_id in turns[:most]}
+    over = tuple(
+        SkippedPosting(
+            source_id=posting.source_id,
+            reason=f"over the limit of {most} postings",
+            deliberate=True,
+        )
+        for posting in result.postings
+        if posting.source_id not in kept
+    )
+    return NormalizeResult(
+        postings=tuple(p for p in result.postings if p.source_id in kept),
+        skipped=result.skipped + over,
+    )
 
 
 def _save(

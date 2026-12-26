@@ -9,7 +9,7 @@ from typing import Any
 import httpx
 import pytest
 
-from freshrubric.pipeline import BoardReport, run
+from freshrubric.pipeline import MOST_PER_BOARD, BoardReport, run
 from freshrubric.seeds import Seed
 from freshrubric.sources.http import build_client
 from freshrubric.storage import StorageError
@@ -73,16 +73,23 @@ class World:
             return httpx.Response(404)
         return httpx.Response(200, json=self.boards[token])
 
-    def run(self, *jobs: object, seeds: tuple[Seed, ...] = (ACME,)) -> BoardReport:
+    def run(
+        self,
+        *jobs: object,
+        seeds: tuple[Seed, ...] = (ACME,),
+        most: int = MOST_PER_BOARD,
+    ) -> BoardReport:
         """Put these jobs on Acme's board, run an hour later, and return its report."""
         self.boards["acme"] = {"jobs": list(jobs)}
-        return self.run_as_is(seeds)[0]
+        return self.run_as_is(seeds, most)[0]
 
-    def run_as_is(self, seeds: tuple[Seed, ...] = (ACME,)) -> tuple[BoardReport, ...]:
+    def run_as_is(
+        self, seeds: tuple[Seed, ...] = (ACME,), most: int = MOST_PER_BOARD
+    ) -> tuple[BoardReport, ...]:
         self.now += timedelta(hours=1)
         self.store.writes.clear()
         with build_client(httpx.MockTransport(self.respond)) as client:
-            return run(seeds, client, self.store, now=lambda: self.now)
+            return run(seeds, client, self.store, now=lambda: self.now, most=most)
 
 
 @pytest.fixture
@@ -164,6 +171,41 @@ def test_file_names_and_times_are_utc_whatever_the_clock_says(world: World) -> N
     assert world.store.writes[0] == "raw/ashby/acme/20261225T160000Z.json.gz"
     saved = world.store.document(path_of("1"))
     assert saved["retrieved_at"] == "2026-12-25T16:00:00Z"
+
+
+# Keeping the newest postings of a large board
+
+
+def dated(source_id: str, day: int, department: str | None = "Sales") -> dict[str, Any]:
+    when = f"2026-12-{day:02}T12:00:00.000+00:00"
+    return job(source_id, department=department, publishedAt=when)
+
+
+def test_a_large_board_keeps_its_newest_postings(world: World) -> None:
+    report = world.run(dated("1", 1), dated("2", 3), dated("3", 2), most=2)
+    assert counts(report) == {"new": 2, "skipped": 1}
+    assert path_of("1") not in world.store.files
+
+
+def test_a_large_board_keeps_some_of_every_department(world: World) -> None:
+    sales = [dated(f"s{day}", day) for day in (9, 8, 7, 6)]
+    others = [dated("law", 1, "Legal"), dated("none", 2, None)]
+    report = world.run(*sales, *others, most=4)
+    assert counts(report) == {"new": 4, "skipped": 2}
+    kept = [path for path in world.store.files if path.startswith("postings/")]
+    assert sorted(kept) == [path_of(name) for name in ("law", "none", "s8", "s9")]
+
+
+def test_a_posting_that_no_longer_makes_the_cut_leaves_search(world: World) -> None:
+    world.run(dated("1", 1), dated("2", 2), most=2)
+    report = world.run(dated("1", 1), dated("2", 2), dated("3", 3), most=2)
+    assert counts(report) == {"new": 1, "unchanged": 1, "closed": 1, "skipped": 1}
+    assert world.store.metadata[path_of("1")] == {"closed": "true"}
+
+
+def test_the_limit_is_250_postings() -> None:
+    # What the free search tier has room for (ADR-0007g).
+    assert MOST_PER_BOARD == 250
 
 
 # Closing and reopening
