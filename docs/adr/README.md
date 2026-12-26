@@ -13,6 +13,7 @@ Each ADR records one significant decision (or a batch of related sub-decisions) 
 | [0007](0007-storage-layout-and-local-pipeline.md) | Storage layout, closed jobs, and the local pipeline | Accepted (2026-12-25) |
 | [0008](0008-azure-foundation.md) | The Azure foundation: environment, sign-in, cost limits, deployments | Accepted (2026-12-25) |
 | [0009](0009-search-index.md) | The search index: vectors, closed jobs, commands and keys | Accepted (2026-12-25) |
+| [0010](0010-spending-shutoff.md) | The spending shutoff: daily token limits that pause the models | Accepted (2026-12-25) |
 
 ## When to write a new ADR
 
