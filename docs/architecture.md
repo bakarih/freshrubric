@@ -88,10 +88,11 @@ graph TB
     FA --> AOAI
     FA -.->|telemetry| AI
 
-    TOKENS["Token alert<br/>(daily limit per model)"] --> AG["Action Group"]
-    BUDGET["Azure Budget<br/>($20 a month, backup)"] -->|"100%"| AG
-    AG -->|"Logic App pauses the models"| AOAI
-    AG -->|"email"| NOTIFY["Notification"]
+    TOKENS["Token alerts<br/>(daily limit per model)"] -->|"repeats while over"| LA["Logic App"]
+    TOKENS -->|"once"| NOTIFY["Email"]
+    BUDGET["Azure Budget<br/>($20 a month, backup)"] -->|"100%"| LA
+    BUDGET --> NOTIFY
+    LA -->|"pauses the models"| AOAI
 
     style BUDGET fill:#5c2d2d,color:#fff
 ```

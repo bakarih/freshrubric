@@ -15,7 +15,7 @@ Milestones are sequenced so work is never blocked waiting on Azure: The build wo
 | M4 | Azure foundation via Bicep (Storage, AI Search, App Insights); decisions in [ADR-0008](adr/0008-azure-foundation.md) | Azure subscription | Done (2026-12-25) |
 | M5 | Search over the stored postings: AI Search indexer with vectors, with the closed-job rule set before its first run (ADR-0007b), and a search command; decisions in [ADR-0009](adr/0009-search-index.md) | Azure free trial, or the M6 shutoff | Done (2026-12-25) |
 | M5b | Company careers and values pages, with the guardrails in ADR-0001h; planned separately | M5 | Not started |
-| M6 | Automatic spending shutoff, working before the subscription becomes pay-as-you-go ([ADR-0010](adr/0010-spending-shutoff.md)); then LangChain RAG generation with citations, job description generator first | Pay-as-you-go subscription and Azure OpenAI quota; a chat model choice | In progress |
+| M6 | Automatic spending shutoff, working before the subscription becomes pay-as-you-go ([ADR-0010](adr/0010-spending-shutoff.md)); then LangChain RAG generation with citations, job description generator first ([ADR-0011](adr/0011-grounded-generation.md)) | Pay-as-you-go subscription and Azure OpenAI quota; a chat model choice | In progress |
 | M7 | Azure Functions wrapper on Flex Consumption (timer + HTTP triggers: generate, and retrieve-only per ADR-0005e) | Azure OpenAI quota | Not started |
 | M8 | CI/CD deploy pipeline + nightly live tests | Azure OpenAI quota | Not started |
 | M9 | Extend to rubric and interview-prep generators; SpectrumHire integration through the retrieve endpoint (its Interview Plan Builder's grounding slot); BDD capstone; README polish | Azure OpenAI quota | Not started |

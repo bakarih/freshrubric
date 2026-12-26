@@ -1,6 +1,6 @@
 """Find the postings that best match a search (ADR-0009a)."""
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from typing import Any, Final, Protocol
 
@@ -12,12 +12,14 @@ from freshrubric.search.errors import SearchError
 
 # How many matches by meaning are weighed against the matches by words.
 _NEIGHBORS: Final = 50
+# How many entries to read for each result, so grouping repeats leaves enough.
+_ENTRIES_PER_MATCH: Final = 5
 _SHOWN: Final = ("id", "title", "company", "locations", "url")
 
 
 @dataclass(frozen=True)
 class Match:
-    """An open job that matches a search.
+    """An open job that matches a search, with its repeats grouped (ADR-0011e).
 
     Attributes:
         id: The posting's id (ADR-0005b).
@@ -25,6 +27,9 @@ class Match:
         company: The company's display name.
         locations: Where the job is, when the board says.
         url: The public posting page.
+        more_locations: Where the company's other postings with this title are, among
+            the entries that were read.
+        description: The description as plain text, when it was asked for.
     """
 
     id: str
@@ -32,6 +37,8 @@ class Match:
     company: str
     locations: tuple[str, ...]
     url: str
+    more_locations: tuple[str, ...] = ()
+    description: str = ""
 
 
 class PostingsService(Protocol):
@@ -58,6 +65,7 @@ def search(
     *,
     company: str | None = None,
     top: int = 10,
+    with_descriptions: bool = False,
 ) -> tuple[Match, ...]:
     """Find open jobs by words and by meaning.
 
@@ -68,6 +76,7 @@ def search(
         text: What to look for.
         company: Only show this company's jobs. It has to match exactly.
         top: How many matches to give at most.
+        with_descriptions: Fetch the descriptions too, which are much larger.
 
     Returns:
         The best matches, best first.
@@ -83,20 +92,33 @@ def search(
         found = postings.search(
             text,
             filter=f"company eq '{escaped}'" if escaped else None,
-            select=list(_SHOWN),
-            top=top,
+            select=[*_SHOWN, *(["description_text"] if with_descriptions else [])],
+            top=top * _ENTRIES_PER_MATCH,
             vector_queries=[by_meaning],
         )
-        return tuple(
-            Match(
-                id=entry["id"],
-                title=entry["title"],
-                company=entry["company"],
-                locations=tuple(entry["locations"]),
-                url=entry["url"],
-            )
-            for entry in found
-        )
+        return tuple(_group(found))[:top]
     except AzureError as error:
         msg = f"couldn't search: {error}"
         raise SearchError(msg) from error
+
+
+def _group(found: Iterable[dict[str, Any]]) -> Iterator[Match]:
+    """Join the postings that share a company and a title, under the best one."""
+    groups: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for entry in found:
+        key = (entry["company"], entry["title"].strip().casefold())
+        groups.setdefault(key, []).append(entry)
+    for best, *repeats in groups.values():
+        # A dict keeps the order and drops locations that were already seen.
+        others = dict.fromkeys(
+            place for entry in repeats for place in entry["locations"]
+        )
+        yield Match(
+            id=best["id"],
+            title=best["title"],
+            company=best["company"],
+            locations=tuple(best["locations"]),
+            url=best["url"],
+            more_locations=tuple(p for p in others if p not in best["locations"]),
+            description=best.get("description_text") or "",
+        )

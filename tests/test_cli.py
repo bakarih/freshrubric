@@ -8,10 +8,12 @@ from azure.identity import AzureCliCredential
 from azure.storage.blob import BlobServiceClient
 
 from freshrubric import cli
+from freshrubric.generate.writer import Writer
 from freshrubric.search.clients import SearchClients
 from freshrubric.search.keys import OpenAIConnection
 from freshrubric.sources.http import build_client
 from freshrubric.storage import BlobStore, FolderStore
+from tests.generate.fakes import FakeModel, draft, line
 from tests.search.fakes import FakeService, execution
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -24,6 +26,7 @@ ENV = "AZURE_STORAGE_CONNECTION_STRING"
 URL_ENV = "AZURE_STORAGE_ACCOUNT_URL"
 SEARCH_ENV = {
     "AZURE_SEARCH_URL": "https://srch-acme.search.windows.net",
+    "AZURE_OPENAI_URL": "https://oai-acme.openai.azure.com",
     "AZURE_STORAGE_ACCOUNT_ID": "the-storage-id",
     "AZURE_OPENAI_ACCOUNT_ID": "the-openai-id",
 }
@@ -319,17 +322,26 @@ def test_search_prints_each_match(
     job = {"id": "x", "title": "Backend Engineer", "company": "Acme"}
     service.found = [
         job | {"locations": ["Oslo", "Remote"], "url": "https://example.com/1"},
-        job | {"locations": [], "url": "https://example.com/2"},
+        job | {"locations": ["Bergen"], "url": "https://example.com/2"},
+        job | {"locations": ["Tromsø"], "url": "https://example.com/3"},
+        job | {"title": "Tester", "locations": [], "url": "https://example.com/4"},
+        job
+        | {"title": "Writer", "locations": ["Oslo"], "url": "https://example.com/5"},
+        job
+        | {"title": "Writer", "locations": ["Rome"], "url": "https://example.com/6"},
+        job | {"title": "Cook", "locations": [], "url": "https://example.com/7"},
     ]
-    assert cli.main(["search", "server", "--top", "2"]) == 0
+    assert cli.main(["search", "server", "--top", "3"]) == 0
     assert capsys.readouterr().out.splitlines() == [
         "1. Backend Engineer at Acme",
-        "   Oslo; Remote",
+        "   Oslo; Remote, and 2 more locations",
         "   https://example.com/1",
-        "2. Backend Engineer at Acme",
-        "   https://example.com/2",
+        "2. Tester at Acme",
+        "   https://example.com/4",
+        "3. Writer at Acme",
+        "   Oslo, and 1 more location",
+        "   https://example.com/5",
     ]
-    assert service.searches[0]["top"] == 2
 
 
 def test_search_says_when_nothing_matches(
@@ -364,4 +376,66 @@ def test_search_refuses_what_it_cannot_do(
         cli.main(["search", *arguments])
     assert stopped.value.code == 2
     assert said in capsys.readouterr().err
+    assert service.searches == []
+
+
+JOB = {
+    "id": "lever:acme:1",
+    "title": "Backend Engineer",
+    "company": "Acme",
+    "locations": ["Oslo"],
+    "url": "https://jobs.example.com/1",
+    "description_text": "You will build APIs in Python.",
+}
+
+
+def _use_model(monkeypatch: pytest.MonkeyPatch, model: FakeModel) -> None:
+    def fake_connect(url: str, token: object) -> Writer:
+        assert url == SEARCH_ENV["AZURE_OPENAI_URL"]
+        assert callable(token)
+        return model.writer()
+
+    monkeypatch.setattr(cli, "connect", fake_connect)
+
+
+def test_generate_prints_a_job_description_with_its_sources(
+    service: FakeService,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    service.found = [JOB]
+    model = FakeModel(draft(requirements=[line("Know Python", "APIs in Python")]))
+    _use_model(monkeypatch, model)
+    arguments = ["generate", "job-description", "backend engineer"]
+    assert cli.main([*arguments, "--notes", "Remote only"]) == 0
+    captured = capsys.readouterr()
+    assert captured.out.startswith("# backend engineer\n")
+    assert "- Know Python [1]" in captured.out
+    assert "https://jobs.example.com/1" in captured.out
+    # Kept apart, so the description can be saved to a file on its own.
+    assert captured.err == "Used 1,000 tokens in and 100 out.\n"
+    assert "Remote only" in model.asked()["messages"][1]["content"]
+
+
+def test_generate_says_when_no_jobs_match(
+    service: FakeService,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _use_model(monkeypatch, FakeModel())
+    assert cli.main(["generate", "job-description", "astronaut"]) == 1
+    assert capsys.readouterr().err == "Stopped: no open jobs match 'astronaut'\n"
+    assert len(service.searches) == 1
+
+
+def test_generate_needs_the_azure_openai_address(
+    service: FakeService,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.delenv("AZURE_OPENAI_URL")
+    with pytest.raises(SystemExit) as stop:
+        cli.main(["generate", "job-description", "engineer"])
+    assert stop.value.code == 2
+    assert "AZURE_OPENAI_URL" in capsys.readouterr().err
     assert service.searches == []
