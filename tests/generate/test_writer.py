@@ -26,6 +26,7 @@ SOURCES = (
 GOOD = line("Build services", "build APIs in Python")
 ALSO_GOOD = line("Look after queues", "run our queues", source=2)
 INVENTED = line("Lead a team of 40", "lead a team of 40")
+ALSO_INVENTED = line("Speak Klingon", "speak fluent Klingon")
 
 
 def test_a_draft_with_real_quotes_is_kept_whole() -> None:
@@ -87,8 +88,8 @@ def test_lines_that_fail_go_back_once_and_can_be_fixed() -> None:
 
 def test_lines_that_fail_twice_are_dropped_and_counted() -> None:
     model = FakeModel(
-        draft(responsibilities=[GOOD, INVENTED], nice_to_haves=[INVENTED]),
-        draft(responsibilities=[INVENTED], nice_to_haves=[INVENTED]),
+        draft(responsibilities=[GOOD, INVENTED], nice_to_haves=[ALSO_INVENTED]),
+        draft(responsibilities=[INVENTED], nice_to_haves=[ALSO_INVENTED]),
     )
     made = write("backend engineer", SOURCES, model.writer())
     assert [c.text for c in made.draft.responsibilities] == ["Build services"]
@@ -152,3 +153,29 @@ def test_a_model_that_cannot_be_reached_is_one_error() -> None:
     model = FakeModel(httpx2.ConnectError("no network"))
     with pytest.raises(GenerateError, match="couldn't use the chat model"):
         write("backend engineer", SOURCES, model.writer())
+
+
+def test_a_repeated_line_is_kept_once() -> None:
+    again = line("build  SERVICES", "keep them fast")
+    model = FakeModel(draft(responsibilities=[GOOD, again], requirements=[GOOD]))
+    made = write("backend engineer", SOURCES, model.writer())
+    assert [c.text for c in made.draft.responsibilities] == ["Build services"]
+    assert made.draft.requirements == ()
+    assert made.dropped == 0
+
+
+def test_a_replacement_that_repeats_a_line_does_not_count() -> None:
+    model = FakeModel(
+        draft(responsibilities=[GOOD, INVENTED]), draft(responsibilities=[GOOD])
+    )
+    made = write("backend engineer", SOURCES, model.writer())
+    assert [c.text for c in made.draft.responsibilities] == ["Build services"]
+    assert made.dropped == 1
+
+
+def test_the_model_is_told_to_use_several_postings_and_the_notes() -> None:
+    model = FakeModel(draft(requirements=[GOOD]))
+    write("backend engineer", SOURCES, model.writer())
+    rules = model.asked()["messages"][0]["content"]
+    assert "no more than 4 lines from any one posting" in rules
+    assert "Put facts from the notes" in rules
