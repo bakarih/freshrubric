@@ -44,6 +44,12 @@ def test_parses_an_entry() -> None:
     )
 
 
+def test_a_company_can_be_left_out() -> None:
+    kept, left_out = parse_seeds(entry() + entry(board="ashby") + "left_out = true\n")
+    assert not kept.left_out
+    assert left_out.left_out
+
+
 def test_a_seed_cannot_be_changed() -> None:
     seed = parse_seeds(entry())[0]
     with pytest.raises(ValidationError, match="frozen"):

@@ -12,7 +12,7 @@ from freshrubric import cli
 from freshrubric.generate.writer import Writer
 from freshrubric.search.clients import SearchClients
 from freshrubric.search.keys import OpenAIConnection
-from freshrubric.seeds import load_seeds
+from freshrubric.seeds import Seed, load_seeds
 from freshrubric.sources.http import build_client
 from freshrubric.storage import BlobStore, FolderStore
 from tests.generate.fakes import FakeModel, draft, line
@@ -24,7 +24,9 @@ BODIES = {
     "api.lever.co": FIXTURES / "lever/postings.json",
     "api.ashbyhq.com": FIXTURES / "ashby/job_board.json",
 }
-EVERY_COMPANY = sorted(seed.board_token for seed in load_seeds())
+# Tests that name a company use this list, so leaving one out can't break them.
+SEEDS = tuple(s.model_copy(update={"left_out": False}) for s in load_seeds())
+EVERY_COMPANY = sorted(seed.board_token for seed in SEEDS)
 ENV = "AZURE_STORAGE_CONNECTION_STRING"
 URL_ENV = "AZURE_STORAGE_ACCOUNT_URL"
 SEARCH_ENV = {
@@ -47,6 +49,7 @@ def boards(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> set[str]:
 
     transport = httpx.MockTransport(respond)
     monkeypatch.setattr(cli, "build_client", lambda: build_client(transport))
+    monkeypatch.setattr(cli, "load_seeds", lambda: SEEDS)
     monkeypatch.delenv(ENV, raising=False)
     monkeypatch.delenv(URL_ENV, raising=False)
     for name in SEARCH_ENV:
@@ -117,6 +120,19 @@ def test_an_empty_board_says_so(
     monkeypatch.setattr(cli, "build_client", lambda: build_client(transport))
     assert cli.main(["ingest", "--only", "linear"]) == 0
     assert "Linear  no postings" in capsys.readouterr().out
+
+
+def test_a_left_out_company_says_so(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    cli.main(["ingest", "--only", "linear"])
+    seed = Seed(board="ashby", board_token="linear", company="Linear", left_out=True)  # noqa: S106
+    monkeypatch.setattr(cli, "load_seeds", lambda: (seed,))
+    capsys.readouterr()
+    assert cli.main(["ingest"]) == 0
+    assert "Linear  left out, 3 closed" in capsys.readouterr().out
+    assert cli.main(["ingest"]) == 0
+    assert capsys.readouterr().out.splitlines()[0] == "Linear  left out"
 
 
 def test_a_failed_board_is_reported_and_the_rest_saved(

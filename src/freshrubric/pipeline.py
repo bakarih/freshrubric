@@ -6,8 +6,8 @@ import json
 from collections import Counter
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from datetime import UTC, datetime
-from typing import Final
+from datetime import UTC, datetime, timedelta
+from typing import Any, Final
 from urllib.parse import quote
 
 import httpx
@@ -31,6 +31,9 @@ _LONG_AGO: Final = datetime.min.replace(tzinfo=UTC)
 # The blob metadata the search indexer uses to drop closed jobs (ADR-0007b).
 _OPEN: Final = {"closed": "false"}
 _CLOSED: Final = {"closed": "true"}
+# Long enough for the nightly index run to drop a left-out company's postings before
+# they're deleted, and short enough that a nightly fetch isn't a minute too early.
+_TIME_TO_LEAVE_SEARCH: Final = timedelta(hours=23)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -45,6 +48,7 @@ class BoardReport:
         closed: Postings marked closed.
         reopened: Closed postings that came back.
         skipped: Postings the normalizer left out, or over the board's limit.
+        deleted: Files deleted because the company is left out.
         error: Why the board failed, or ``None``. A failed board changes no
             postings.
     """
@@ -56,6 +60,7 @@ class BoardReport:
     closed: int = 0
     reopened: int = 0
     skipped: int = 0
+    deleted: int = 0
     error: str | None = None
 
     @property
@@ -93,7 +98,8 @@ def run(
 ) -> tuple[BoardReport, ...]:
     """Fetch each seed's board in turn and save what changed.
 
-    A board that fails is reported and the rest still run.
+    A board that fails is reported and the rest still run. A company that's left out
+    isn't fetched: its postings are closed, and a later run deletes its files.
 
     Args:
         seeds: The companies to fetch.
@@ -110,8 +116,40 @@ def run(
             and the next run picks up where it left off.
     """
     return tuple(
-        _run_board(seed, client, store, now().astimezone(UTC), most) for seed in seeds
+        _leave_out(seed, store, now().astimezone(UTC))
+        if seed.left_out
+        else _run_board(seed, client, store, now().astimezone(UTC), most)
+        for seed in seeds
     )
+
+
+def _leave_out(seed: Seed, store: Store, when: datetime) -> BoardReport:
+    """Close all of a company's postings, then delete its files a day later.
+
+    The search indexer drops a posting that's marked closed, but it doesn't notice one
+    that's deleted, which would stay in search for good (ADR-0007h).
+    """
+    # Deleted first, so a company that's put back is saved again as if it were new.
+    store.delete(_state_path(seed))
+    postings = store.list_files(_postings_folder(seed))
+    closed = 0
+    last_closed = _LONG_AGO
+    # Goes by the files, since an interrupted run may have saved some that the state
+    # file never listed.
+    for path in postings:
+        document = _read_posting(store, path)
+        if document["closed_at"] is None:
+            _close(store, path, document, when)
+            closed += 1
+        else:
+            closed_at = datetime.fromisoformat(document["closed_at"])
+            last_closed = max(last_closed, closed_at)
+    if closed or when - last_closed < _TIME_TO_LEAVE_SEARCH:
+        return BoardReport(seed=seed, closed=closed)
+    files = postings + store.list_files(_raw_folder(seed))
+    for path in files:
+        store.delete(path)
+    return BoardReport(seed=seed, deleted=len(files))
 
 
 def _run_board(
@@ -191,18 +229,10 @@ def _save(
     gone = _gone(state, result)
     for source_id in gone:
         path = _posting_path(seed, source_id)
-        content = store.read(path)
-        if content is None:
-            msg = f"{path} is missing, but the board's state file lists it"
-            raise StorageError(msg)
-        closed = _PostingState(fingerprint=saved[source_id].fingerprint, closed_at=when)
-        # Edited as plain JSON, so an older file can be closed after the posting
-        # model has changed.
-        document = json.loads(content) | closed.model_dump(
-            mode="json", include={"closed_at"}
+        _close(store, path, _read_posting(store, path), when)
+        saved[source_id] = _PostingState(
+            fingerprint=saved[source_id].fingerprint, closed_at=when
         )
-        store.write(path, _encode(document), metadata=_CLOSED)
-        saved[source_id] = closed
 
     new_state = _BoardState(last_fetched_at=when, postings=saved)
     store.write(_state_path(seed), _encode(new_state.model_dump(mode="json")))
@@ -258,17 +288,44 @@ def _read_state(store: Store, seed: Seed) -> _BoardState:
         raise StorageError(msg) from error
 
 
+def _read_posting(store: Store, path: str) -> dict[str, Any]:
+    """Read a saved posting as plain JSON.
+
+    That way an older file can still be closed after the posting model has changed.
+    """
+    content = store.read(path)
+    if content is None:
+        msg = f"{path} is missing, but it was saved"
+        raise StorageError(msg)
+    document: dict[str, Any] = json.loads(content)
+    return document
+
+
+def _close(store: Store, path: str, document: dict[str, Any], when: datetime) -> None:
+    """Mark a saved posting closed, in its JSON and for the search indexer."""
+    closed_at = when.isoformat().replace("+00:00", "Z")
+    store.write(path, _encode(document | {"closed_at": closed_at}), metadata=_CLOSED)
+
+
 def _encode(document: object) -> bytes:
     return (json.dumps(document, ensure_ascii=False, indent=2) + "\n").encode()
 
 
 def _raw_path(seed: Seed, when: datetime) -> str:
-    return f"raw/{seed.board}/{seed.board_token}/{when:%Y%m%dT%H%M%SZ}.json.gz"
+    return f"{_raw_folder(seed)}/{when:%Y%m%dT%H%M%SZ}.json.gz"
+
+
+def _raw_folder(seed: Seed) -> str:
+    return f"raw/{seed.board}/{seed.board_token}"
 
 
 def _posting_path(seed: Seed, source_id: str) -> str:
     name = quote(source_id, safe="")
-    return f"postings/{seed.board}/{seed.board_token}/{name}.json"
+    return f"{_postings_folder(seed)}/{name}.json"
+
+
+def _postings_folder(seed: Seed) -> str:
+    return f"postings/{seed.board}/{seed.board_token}"
 
 
 def _state_path(seed: Seed) -> str:

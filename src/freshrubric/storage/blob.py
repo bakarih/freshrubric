@@ -124,9 +124,7 @@ class BlobStore:
         try:
             return self._container.download_blob(path).readall()
         except AzureError as error:
-            # A missing container is "not found" too, but it means a broken setup.
-            # The library sets error_code without declaring it.
-            if getattr(error, "error_code", None) == StorageErrorCode.BLOB_NOT_FOUND:
+            if _is_missing_blob(error):
                 return None
             msg = f"couldn't read {path}: {error}"
             raise StorageError(msg) from error
@@ -150,3 +148,31 @@ class BlobStore:
         except AzureError as error:
             msg = f"couldn't write {path}: {error}"
             raise StorageError(msg) from error
+
+    def list_files(self, folder: str) -> tuple[str, ...]:
+        """List a folder's blobs. See ``Store.list_files``."""
+        check_path(folder)
+        try:
+            names = self._container.list_blob_names(name_starts_with=f"{folder}/")
+            return tuple(sorted(names))
+        except AzureError as error:
+            msg = f"couldn't list {folder}: {error}"
+            raise StorageError(msg) from error
+
+    def delete(self, path: str) -> None:
+        """Delete one blob. See ``Store.delete``."""
+        check_path(path)
+        try:
+            self._container.delete_blob(path)
+        except AzureError as error:
+            if _is_missing_blob(error):
+                return
+            msg = f"couldn't delete {path}: {error}"
+            raise StorageError(msg) from error
+
+
+def _is_missing_blob(error: AzureError) -> bool:
+    """Tell a missing blob from a missing container, which means a broken setup."""
+    # The library sets error_code without declaring it.
+    code: object = getattr(error, "error_code", None)
+    return code == StorageErrorCode.BLOB_NOT_FOUND

@@ -17,6 +17,7 @@ from freshrubric.storage import StorageError
 FIXTURE = Path(__file__).parent / "fixtures/ashby/job_board.json"
 JOB = json.loads(FIXTURE.read_text())["jobs"][2]
 ACME = Seed(board="ashby", board_token="acme", company="Acme")  # noqa: S106
+LEFT_OUT = ACME.model_copy(update={"left_out": True})
 BRAVO = Seed(board="ashby", board_token="bravo", company="Bravo")  # noqa: S106
 START = datetime(2026, 12, 25, 15, 0, tzinfo=UTC)
 STATE = "state/ashby/acme.json"
@@ -39,19 +40,29 @@ class MemoryStore:
         self.writes: list[str] = []
         self.writes_left: int | None = None
 
+    def _use_a_write(self) -> None:
+        if self.writes_left is not None:
+            if self.writes_left == 0:
+                raise StorageError("disk full")
+            self.writes_left -= 1
+
     def read(self, path: str) -> bytes | None:
         return self.files.get(path)
 
     def write(
         self, path: str, data: bytes, *, metadata: Mapping[str, str] | None = None
     ) -> None:
-        if self.writes_left is not None:
-            if self.writes_left == 0:
-                raise StorageError("disk full")
-            self.writes_left -= 1
+        self._use_a_write()
         self.writes.append(path)
         self.files[path] = data
         self.metadata[path] = dict(metadata or {})
+
+    def list_files(self, folder: str) -> tuple[str, ...]:
+        return tuple(sorted(p for p in self.files if p.startswith(f"{folder}/")))
+
+    def delete(self, path: str) -> None:
+        self._use_a_write()
+        self.files.pop(path, None)
 
     def document(self, path: str) -> dict[str, Any]:
         document = json.loads(self.files[path])
@@ -66,9 +77,11 @@ class World:
         self.boards: dict[str, object] = {}
         self.store = MemoryStore()
         self.now = START
+        self.requests: list[str] = []
 
     def respond(self, request: httpx.Request) -> httpx.Response:
         token = request.url.path.rsplit("/", 1)[-1]
+        self.requests.append(token)
         if token not in self.boards:
             return httpx.Response(404)
         return httpx.Response(200, json=self.boards[token])
@@ -98,7 +111,15 @@ def world() -> World:
 
 
 def counts(report: BoardReport) -> dict[str, int]:
-    names = ("new", "changed", "unchanged", "closed", "reopened", "skipped")
+    names = (
+        "new",
+        "changed",
+        "unchanged",
+        "closed",
+        "reopened",
+        "skipped",
+        "deleted",
+    )
     return {name: n for name in names if (n := getattr(report, name))}
 
 
@@ -347,3 +368,93 @@ def test_an_interrupted_run_is_finished_by_the_next(writes: int) -> None:
         return {p: d for p, d in world.store.files.items() if not p.startswith("raw/")}
 
     assert kept(interrupted) == kept(clean)
+
+
+# Leaving a company out
+
+
+def leave_out(world: World, *, later: timedelta) -> BoardReport:
+    """Run with Acme left out, this long after the last run."""
+    world.now += later - timedelta(hours=1)
+    return world.run_as_is((LEFT_OUT,))[0]
+
+
+def test_a_left_out_company_is_closed_and_not_fetched(world: World) -> None:
+    world.run(job("1"), job("2"))
+    world.requests.clear()
+    report = leave_out(world, later=timedelta(hours=1))
+
+    assert not report.failed
+    assert counts(report) == {"closed": 2}
+    assert world.requests == []
+    for path in (path_of("1"), path_of("2")):
+        assert world.store.document(path)["closed_at"] == "2026-12-25T17:00:00Z"
+        assert world.store.metadata[path] == {"closed": "true"}
+
+
+def test_its_files_wait_until_search_has_dropped_them(world: World) -> None:
+    world.run(job("1"))
+    leave_out(world, later=timedelta(hours=1))
+    before = dict(world.store.files)
+    assert counts(leave_out(world, later=timedelta(hours=22, minutes=59))) == {}
+    assert world.store.files == before
+
+
+def test_its_files_are_deleted_the_next_night(world: World) -> None:
+    world.boards["bravo"] = {"jobs": [job("9")]}
+    world.run(job("1"), job("2"), seeds=(ACME, BRAVO))
+    kept = {p: d for p, d in world.store.files.items() if "/bravo" in p}
+    leave_out(world, later=timedelta(hours=1))
+    report = leave_out(world, later=timedelta(hours=23))
+
+    assert counts(report) == {"deleted": 3}
+    assert world.store.files == kept
+    assert counts(leave_out(world, later=timedelta(hours=24))) == {}
+
+
+def test_the_wait_starts_from_the_last_posting_closed(world: World) -> None:
+    world.run(job("1"), job("2"))
+    world.run(job("2"))
+    assert counts(leave_out(world, later=timedelta(hours=23))) == {"closed": 1}
+    assert counts(leave_out(world, later=timedelta(hours=1))) == {}
+    assert counts(leave_out(world, later=timedelta(hours=22))) == {"deleted": 4}
+
+
+def test_a_posting_the_state_file_never_listed_is_closed_too(world: World) -> None:
+    world.store.writes_left = 2
+    with pytest.raises(StorageError):
+        world.run(job("1"))
+    world.store.writes_left = None
+    assert STATE not in world.store.files
+    assert counts(leave_out(world, later=timedelta(hours=1))) == {"closed": 1}
+
+
+@pytest.mark.parametrize(
+    ("night", "writes"), [*((1, n) for n in range(3)), *((2, n) for n in range(4))]
+)
+def test_leaving_out_can_be_interrupted(world: World, night: int, writes: int) -> None:
+    """Stop at each step of each night; later runs must still finish."""
+    world.run(job("1"), job("2"))
+    if night == 2:
+        leave_out(world, later=timedelta(hours=24))
+    world.store.writes_left = writes
+    with pytest.raises(StorageError, match="disk full"):
+        leave_out(world, later=timedelta(hours=24))
+    world.store.writes_left = None
+    for _ in range(3):
+        leave_out(world, later=timedelta(hours=24))
+    assert world.store.files == {}
+
+
+@pytest.mark.parametrize("nights", [1, 2])
+def test_a_company_that_is_put_back_is_open_again(world: World, nights: int) -> None:
+    world.run(job("1"))
+    for _ in range(nights):
+        leave_out(world, later=timedelta(hours=24))
+    assert counts(world.run(job("1"))) == {"new": 1}
+    assert world.store.document(path_of("1"))["closed_at"] is None
+    assert world.store.metadata[path_of("1")] == {"closed": "false"}
+
+
+def test_leaving_out_a_company_that_was_never_fetched_is_fine(world: World) -> None:
+    assert counts(leave_out(world, later=timedelta(hours=1))) == {}

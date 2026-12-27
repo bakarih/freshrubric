@@ -46,3 +46,26 @@ class FolderStore:
         except OSError as error:
             msg = f"couldn't write {path}: {error}"
             raise StorageError(msg) from error
+
+    def list_files(self, folder: str) -> tuple[str, ...]:
+        """List a folder's files. See ``Store.list_files``.
+
+        What an interrupted write left behind isn't one of them.
+        """
+        check_path(folder)
+        return tuple(
+            sorted(
+                found.relative_to(self._root).as_posix()
+                for found in (self._root / folder).rglob("*")
+                if found.is_file() and not found.name.startswith(".")
+            )
+        )
+
+    def delete(self, path: str) -> None:
+        """Delete one file. See ``Store.delete``."""
+        check_path(path)
+        try:
+            (self._root / path).unlink(missing_ok=True)
+        except OSError as error:
+            msg = f"couldn't delete {path}: {error}"
+            raise StorageError(msg) from error

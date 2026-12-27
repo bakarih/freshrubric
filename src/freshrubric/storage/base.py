@@ -9,7 +9,7 @@ class StorageError(Exception):
 
 
 class Store(Protocol):
-    """Reads and writes whole files by path.
+    """Reads, writes, lists and deletes whole files by path.
 
     Paths are relative, with ``/`` between parts, on every kind of store.
     """
@@ -42,6 +42,35 @@ class Store(Protocol):
 
         Raises:
             StorageError: If the file couldn't be written.
+            ValueError: If ``path`` isn't a plain relative path.
+        """
+        ...
+
+    def list_files(self, folder: str) -> tuple[str, ...]:
+        """List every file in a folder and in the folders inside it.
+
+        Args:
+            folder: The folder's path, with no ``/`` at the end.
+
+        Returns:
+            Each file's whole path, in order. Empty if there's no such folder.
+
+        Raises:
+            StorageError: If the files couldn't be listed.
+            ValueError: If ``folder`` isn't a plain relative path.
+        """
+        ...
+
+    def delete(self, path: str) -> None:
+        """Delete one file. A file that's already gone is fine.
+
+        Only a company that's been left out loses its files (ADR-0007h).
+
+        Args:
+            path: The file's path.
+
+        Raises:
+            StorageError: If the file may still be there.
             ValueError: If ``path`` isn't a plain relative path.
         """
         ...

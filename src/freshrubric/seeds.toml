@@ -1,5 +1,7 @@
 # The companies freshrubric fetches, and the only ones (ADR-0006c).
 # board_token is the company's name in the job board's own URLs.
+# To take a company out, add `left_out = true` to its entry and keep the entry:
+# without it, nothing removes what's already saved (ADR-0007h, infra/README.md).
 
 [[seeds]]
 board = "greenhouse"

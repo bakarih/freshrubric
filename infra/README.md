@@ -156,3 +156,26 @@ Deletes all stored postings as well.
 az group delete --name rg-freshrubric-dev
 az consumption budget delete --budget-name freshrubric-dev
 ```
+
+## Leave a company out
+
+This takes a company's postings out of search the same day, and deletes its saved files a day or two later (ADR-0007h).
+
+1. In `src/freshrubric/seeds.toml`, add `left_out = true` to the company's entry, and merge that. Keep the entry.
+2. If the lookup service is published, publish it again from the new `main`. Its nightly refresh uses the list it was published with, so the old one would bring the company back.
+3. Close the postings, then drop them from the index:
+
+   ```bash
+   uv run freshrubric ingest --blob --only <board_token>
+   uv run freshrubric index run
+   ```
+
+4. Check that nothing is left. This should find no matching jobs:
+
+   ```bash
+   uv run freshrubric search "engineer" --company "<company>"
+   ```
+
+The first `ingest` or nightly refresh at least 23 hours later deletes the files. Azure keeps deleted files for 7 more days, then they're gone. Don't let that second one happen before an `index run` has worked, or the postings stay in search. If it does, put the company back, run step 3, and start again.
+
+To put a company back, remove the line and follow the same steps.
