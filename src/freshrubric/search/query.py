@@ -14,7 +14,7 @@ from freshrubric.search.errors import SearchError
 _NEIGHBORS: Final = 50
 # How many entries to read for each result, so grouping repeats leaves enough.
 _ENTRIES_PER_MATCH: Final = 5
-_SHOWN: Final = ("id", "title", "company", "locations", "url")
+_SHOWN: Final = ("id", "title", "company", "locations", "url", "posted_at")
 
 
 @dataclass(frozen=True)
@@ -30,6 +30,7 @@ class Match:
         more_locations: Where the company's other postings with this title are, among
             the entries that were read.
         description: The description as plain text, when it was asked for.
+        posted_at: When the posting was first published, as the index gives it.
     """
 
     id: str
@@ -39,6 +40,7 @@ class Match:
     url: str
     more_locations: tuple[str, ...] = ()
     description: str = ""
+    posted_at: str | None = None
 
 
 class PostingsService(Protocol):
@@ -121,4 +123,5 @@ def _group(found: Iterable[dict[str, Any]]) -> Iterator[Match]:
             url=best["url"],
             more_locations=tuple(p for p in others if p not in best["locations"]),
             description=best.get("description_text") or "",
+            posted_at=best.get("posted_at"),
         )
