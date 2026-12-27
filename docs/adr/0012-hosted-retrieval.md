@@ -56,7 +56,7 @@ It signs in as itself, with a managed identity. It can search the index, and rea
 1. **At 06:00 UTC a timer fetches every company in the seed list** and saves what changed. That's 1 AM Eastern in winter and 2 AM in summer.
 2. **The indexer then runs on a daily schedule of its own,** later the same night. Running it from the service would need the role that can also delete the index.
 
-If a company's board fails, its last good postings stay. Two failed nights in a row send an email. `checkedAt` in an answer is when the boards were last checked, so a caller can tell when the refresh has stopped.
+If a company's board fails, its last good postings stay. From the second failed night in a row, each one sends an email, through the shutoff's email group (ADR-0010). `checkedAt` in an answer is when the boards were last checked, so a caller can tell when the refresh has stopped.
 
 ### ADR-0012g: Versions, and one shared set of examples
 

@@ -70,6 +70,7 @@ module app 'app.bicep' = {
     postingsAccountName: resources.outputs.storageAccountName
     searchServiceName: resources.outputs.searchServiceName
     insightsName: resources.outputs.insightsName
+    emailGroupId: shutoff.outputs.emailGroupId
   }
 }
 
