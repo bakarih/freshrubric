@@ -1,11 +1,13 @@
 # Azure infrastructure
 
-freshrubric's Azure resources, described in Bicep. The reasons are in [ADR-0008](../docs/adr/0008-azure-foundation.md), and [ADR-0010](../docs/adr/0010-spending-shutoff.md) for the shutoff.
+freshrubric's Azure resources, described in Bicep. The reasons are in [ADR-0008](../docs/adr/0008-azure-foundation.md), [ADR-0010](../docs/adr/0010-spending-shutoff.md) for the shutoff, and [ADR-0012](../docs/adr/0012-hosted-retrieval.md) for the hosted lookup.
 
 | File | What it holds |
 |---|---|
 | `main.bicep` | The resource group, the monthly budget and the daily token limits |
 | `resources.bicep` | Storage, AI Search, Azure OpenAI for embeddings, logs, and the deployer's roles |
+| `app.bicep` | The hosted lookup, its own storage, and its roles |
+| `package.sh` | Builds the code package for the hosted lookup |
 | `shutoff.bicep` | Pauses every AI model when a daily token limit or the budget is reached |
 | `main.bicepparam` | Settings. Personal values are read from the environment |
 | `bicepconfig.json` | Lint rules, set to fail the build |
@@ -61,10 +63,18 @@ After each `ingest`, index what changed. The free search tier wants about 3 minu
 uv run freshrubric index run
 ```
 
+Once the lookup service is published, both happen by themselves every night: the job boards at 06:00 UTC, the index at 07:00. The commands still work in between. If the index was built before that schedule existed, run `index setup` once more to add it.
+
 Then search the open jobs:
 
 ```bash
 uv run freshrubric search "backend engineer"
+```
+
+To try the hosted lookup's rules on 25 roles, seven of which should find nothing:
+
+```bash
+uv run python -m freshrubric.evals.lookups
 ```
 
 ## Generate
@@ -74,6 +84,40 @@ This costs a little each time.
 ```bash
 export AZURE_OPENAI_URL=$(az deployment sub show --name freshrubric --query properties.outputs.openAiUrl.value --output tsv)
 uv run freshrubric generate job-description "backend engineer"
+```
+
+## Publish the lookup service
+
+Deploying creates an empty app. This puts the code in it, and again after each change to it. The build refuses to reuse an old `dist/app`, so remove that folder and `dist/app.zip` first.
+
+```bash
+export FRESHRUBRIC_APP=$(az deployment sub show --name freshrubric --query properties.outputs.appName.value --output tsv)
+infra/package.sh
+az functionapp deployment source config-zip --resource-group rg-freshrubric-dev --name "$FRESHRUBRIC_APP" --src dist/app.zip --build-remote true
+```
+
+Then make a key for each environment that calls it. Azure picks the value, and `--output none` keeps it off the screen.
+
+```bash
+for caller in spectrumhire-staging spectrumhire-production; do
+  az functionapp keys set --resource-group rg-freshrubric-dev --name "$FRESHRUBRIC_APP" --key-type functionKeys --key-name "$caller" --output none
+done
+```
+
+Running that again replaces the keys, and callers stop working until they have the new ones. To give a key to a caller, send it straight into that caller's secret store, so it's never printed or saved:
+
+```bash
+az functionapp keys list --resource-group rg-freshrubric-dev --name "$FRESHRUBRIC_APP" --query 'functionKeys."spectrumhire-staging"' --output tsv | <command that stores a secret>
+```
+
+Check it. Without a key the answer is `401`. With one it's `200`, or `503` until the first nightly refresh.
+
+```bash
+export FRESHRUBRIC_URL=$(az deployment sub show --name freshrubric --query properties.outputs.appUrl.value --output tsv)
+curl --silent --output /dev/null --write-out '%{http_code}\n' "$FRESHRUBRIC_URL/v1/health"
+az functionapp keys list --resource-group rg-freshrubric-dev --name "$FRESHRUBRIC_APP" --query 'functionKeys."spectrumhire-staging"' --output tsv |
+  sed 's/^/x-functions-key: /' |
+  curl --silent --output /dev/null --write-out '%{http_code}\n' --header @- "$FRESHRUBRIC_URL/v1/health"
 ```
 
 ## If the models get paused
@@ -89,6 +133,20 @@ To see whether they're paused:
 ```bash
 az rest --method get --url "https://management.azure.com$AZURE_OPENAI_ACCOUNT_ID/deployments?api-version=2026-11-01" --query "value[].{model: name, state: properties.deploymentState}" --output table
 ```
+
+## If the nightly refresh fails
+
+An email arrives when boards have failed two nights in a row, and every night after that until they work. It also arrives straight away if the app can't use the storage account. To see which board and why, open the Application Insights resource in the Azure portal, choose Logs, and run:
+
+```kusto
+union
+  (traces | where message contains " failed: " | project timestamp, message),
+  (exceptions | project timestamp, message = outerMessage)
+| where timestamp > ago(3d)
+| order by timestamp desc
+```
+
+A company that has moved to another job board fails every night. Take it out of the seed list, or fix its entry. Until then its last good postings stay in search.
 
 ## Remove everything
 

@@ -218,3 +218,4 @@ resource tooManyTokens 'Microsoft.Insights/metricAlerts@2018-03-01' = [
 ]
 
 output pauseGroupId string = shutoff.id
+output emailGroupId string = notice.id

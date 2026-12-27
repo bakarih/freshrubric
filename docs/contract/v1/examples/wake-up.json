@@ -1,0 +1,9 @@
+{
+  "call": "GET /v1/health",
+  "request": null,
+  "status": 200,
+  "response": {
+    "contract": "1.0",
+    "status": "ok"
+  }
+}

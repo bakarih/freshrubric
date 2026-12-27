@@ -64,7 +64,9 @@ def test_search_looks_for_words_and_meaning() -> None:
     assert vector.text == "server developer"
     assert vector.fields == "vector"
     # Only what's shown is fetched, not every description.
-    assert set(asked["select"]) == {"id", "title", "company", "locations", "url"}
+    assert set(asked["select"]) == {
+        *("id", "title", "company", "locations", "url", "posted_at")
+    }
 
 
 @pytest.mark.parametrize(

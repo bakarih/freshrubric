@@ -4,6 +4,7 @@
 - **Date:** 2026-12-11
 - **Deciders:** Bakari Holmes
 - **Resolves:** the coverage policy that [ADR-0003f](0003-python-toolchain-and-conventions.md#adr-0003f-ci-shape) left to M1.
+- **Amended by:** [ADR-0012](0012-hosted-retrieval.md). Only the retrieve operation of ADR-0005e is hosted. Generation stays a command.
 
 ## Context
 

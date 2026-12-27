@@ -5,6 +5,7 @@
 - **Deciders:** Bakari Holmes
 - **Builds on:** [ADR-0001b](0001-reality-grounding-layer.md#adr-0001b-storage-and-indexing-blob-storage--azure-ai-search-indexer) (an Azure AI Search indexer reads Blob Storage), [ADR-0007](0007-storage-layout-and-local-pipeline.md), [ADR-0008](0008-azure-foundation.md).
 - **Amends:** the timing in [ADR-0008d](0008-azure-foundation.md#adr-0008d-cost-limits), and what M5 covers.
+- **Amended by:** [ADR-0012](0012-hosted-retrieval.md). The indexer runs every night on a schedule of its own.
 
 ## Context
 

@@ -68,7 +68,12 @@ def test_the_indexer_reads_json_and_carries_on_past_a_bad_posting() -> None:
     assert parameters["configuration"]["parsingMode"] == "json"
     assert parameters["maxFailedItems"] == -1
     assert parameters["maxFailedItemsPerBatch"] == -1
-    assert "schedule" not in indexer
+
+
+def test_the_indexer_runs_every_night_after_the_boards_are_checked() -> None:
+    schedule = definitions.build_indexer().as_dict()["schedule"]
+    assert schedule["interval"] == "P1D"
+    assert "T07:00:00" in schedule["startTime"]
 
 
 def test_the_key_is_the_posting_id_in_a_form_azure_allows() -> None:

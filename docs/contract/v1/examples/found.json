@@ -1,0 +1,45 @@
+{
+  "call": "POST /v1/retrieve",
+  "request": {
+    "role": "Customer Success Manager",
+    "level": "senior",
+    "skills": [
+      "Onboarding",
+      "Account renewals"
+    ],
+    "limit": 5
+  },
+  "status": 200,
+  "response": {
+    "contract": "1.0",
+    "requestId": "0f6c1d52-7f0e-4c43-9c55-2a6de0a1b001",
+    "checkedAt": "2027-01-08T06:04:00Z",
+    "postings": [
+      {
+        "id": "greenhouse:marlowebay:4100238",
+        "title": "Senior Customer Success Manager",
+        "company": "Marlowe Bay",
+        "locations": [
+          "Remote, US"
+        ],
+        "board": "greenhouse",
+        "url": "https://jobs.example.com/marlowebay/4100238",
+        "postedAt": "2026-12-02T15:00:00Z",
+        "excerpt": "You will own onboarding for new customers from the signed contract to their first live project. You will run a review with each account every quarter and lead its renewal."
+      },
+      {
+        "id": "ashby:quillfern:7d1f2c64-0b1e-4a55-8a3b-5c2e9f10a002",
+        "title": "Customer Success Lead",
+        "company": "Quillfern",
+        "locations": [
+          "Chicago",
+          "New York"
+        ],
+        "board": "ashby",
+        "url": "https://jobs.example.com/quillfern/7d1f2c64",
+        "postedAt": null,
+        "excerpt": "Work with sales on account renewals, and tell the product team what customers struggle with in their first 30 days."
+      }
+    ]
+  }
+}

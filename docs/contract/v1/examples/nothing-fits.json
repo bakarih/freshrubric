@@ -1,0 +1,13 @@
+{
+  "call": "POST /v1/retrieve",
+  "request": {
+    "role": "Registered Nurse"
+  },
+  "status": 200,
+  "response": {
+    "contract": "1.0",
+    "requestId": "0f6c1d52-7f0e-4c43-9c55-2a6de0a1b002",
+    "checkedAt": "2027-01-08T06:04:00Z",
+    "postings": []
+  }
+}
