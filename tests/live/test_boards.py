@@ -21,7 +21,11 @@ LIVE_BOARDS = {
     ("lever", "palantir"),
     ("ashby", "linear"),
 }
-LIVE_SEEDS = [s for s in load_seeds() if (s.board, s.board_token) in LIVE_BOARDS]
+LIVE_SEEDS = [
+    s
+    for s in load_seeds()
+    if (s.board, s.board_token) in LIVE_BOARDS and not s.left_out
+]
 MAX_SKIPPED_SHARE = 0.05
 
 

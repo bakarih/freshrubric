@@ -41,7 +41,15 @@ OPENAI_URL_VARIABLE: Final = "AZURE_OPENAI_URL"
 _OPENAI_SCOPE: Final = "https://cognitiveservices.azure.com/.default"
 _MOST_MATCHES: Final = 50
 _DEFAULT_FOLDER: Final = Path("data")
-_COUNTS: Final = ("new", "changed", "unchanged", "closed", "reopened", "skipped")
+_COUNTS: Final = (
+    "new",
+    "changed",
+    "unchanged",
+    "closed",
+    "reopened",
+    "skipped",
+    "deleted",
+)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -345,4 +353,7 @@ def _summary(report: BoardReport) -> str:
     if report.failed:
         return f"FAILED: {report.error}"
     counts = ((name, getattr(report, name)) for name in _COUNTS)
-    return ", ".join(f"{n} {name}" for name, n in counts if n) or "no postings"
+    parts = [f"{n} {name}" for name, n in counts if n]
+    if report.seed.left_out:
+        parts.insert(0, "left out")
+    return ", ".join(parts) or "no postings"

@@ -74,6 +74,20 @@ The free search tier holds about 5,000 postings at today's size, and three of th
 - **A posting over the limit is left out on purpose,** so it leaves search the way an unlisted one does (ADR-0007b). Its `closed_at` then means "no longer kept", not always "taken down". The raw response still holds it.
 - **On the day it was added, 18 companies kept 3,455 of their 5,760 postings.** All 18 at the limit would be 4,500, which still fits. Past about 20 at the limit, the limit has to drop, or the search tier has to change.
 
+### ADR-0007h: Leaving a company out
+
+*Added 2026-12-27.*
+
+A company may ask not to be included, or its job board's terms may change. Taking it out should be quick and leave nothing behind. So a company has a `left_out` line in `seeds.toml`, and this is **the one exception to "marked, not deleted"** (ADR-0007b).
+
+- **First run: out of search.** A left-out company isn't fetched. Every posting saved for it is marked closed, so the next index run drops them all.
+- **A run at least 23 hours later: its files are deleted.** That covers the postings and the raw responses. They can't go at once, because the indexer doesn't notice a deleted blob, and the posting would stay in search for good. 23 hours leaves room for a nightly index run in between.
+- **The entry stays in the list.** It's the record that the company was left out on purpose, and without it nothing would clean up.
+- **The state file goes first.** A company that's put back, at any point, is saved again as if it were new.
+- **`Store` can now list a folder and delete a file.** Nothing else uses either one.
+
+Azure's soft delete keeps the deleted files for 7 more days ([ADR-0008](0008-azure-foundation.md)). Deleting by hand in the Azure portal was the alternative. It's easy to get in the wrong order, and the next run would fetch the company again.
+
 ## Consequences
 
 - The indexer only sees postings that really changed, which keeps embedding costs down.

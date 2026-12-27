@@ -41,6 +41,40 @@ def test_metadata_is_accepted(store: Store) -> None:
     assert store.read(PATH) == b"{}"
 
 
+def test_lists_a_folder_and_the_folders_inside_it(store: Store) -> None:
+    for path in ("raw/lever/acme/2", "raw/lever/acme/1", "raw/lever/acme/old/0"):
+        store.write(path, b"x")
+    store.write("raw/lever/acme2/1", b"x")
+    store.write("raw/ashby/acme/1", b"x")
+    assert store.list_files("raw/lever/acme") == (
+        "raw/lever/acme/1",
+        "raw/lever/acme/2",
+        "raw/lever/acme/old/0",
+    )
+
+
+def test_a_missing_folder_has_no_files(store: Store) -> None:
+    assert store.list_files("raw/lever/acme") == ()
+
+
+def test_an_escaped_name_is_listed_as_it_was_written(store: Store) -> None:
+    store.write("postings/lever/acme/a%2Fb.json", b"escaped")
+    assert store.list_files("postings") == ("postings/lever/acme/a%2Fb.json",)
+
+
+def test_a_deleted_file_is_gone_and_the_rest_stay(store: Store) -> None:
+    store.write(PATH, b"{}")
+    store.write("postings/lever/acme/10.json", b"{}")
+    store.delete(PATH)
+    assert store.read(PATH) is None
+    assert store.list_files("postings") == ("postings/lever/acme/10.json",)
+
+
+def test_deleting_a_missing_file_is_fine(store: Store) -> None:
+    store.delete(PATH)
+    assert store.read(PATH) is None
+
+
 @pytest.mark.parametrize(
     "path", ["", "/etc/x", "a//b", "a/", "../x", "a/../../x", "a/./b", "a\\b"]
 )
@@ -49,3 +83,7 @@ def test_unsafe_paths_are_refused(store: Store, path: str) -> None:
         store.write(path, b"x")
     with pytest.raises(ValueError, match="path"):
         store.read(path)
+    with pytest.raises(ValueError, match="path"):
+        store.list_files(path)
+    with pytest.raises(ValueError, match="path"):
+        store.delete(path)

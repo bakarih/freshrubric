@@ -17,6 +17,8 @@ class Seed(BaseModel):
         board_token: The company's name in the provider's URLs. Limited to
             characters that can't change the URL it's placed in.
         company: The company's display name.
+        left_out: Whether to stop fetching the company, take its postings out of
+            search and delete what was saved from its board (ADR-0007h).
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -26,6 +28,7 @@ class Seed(BaseModel):
         str, StringConstraints(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
     ]
     company: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+    left_out: bool = False
 
 
 class _SeedList(BaseModel):

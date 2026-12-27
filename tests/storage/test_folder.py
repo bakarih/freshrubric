@@ -34,3 +34,16 @@ def test_a_file_that_cannot_be_read_is_an_error_not_a_missing_file(
     (tmp_path / PATH).mkdir(parents=True)
     with pytest.raises(StorageError, match=r"acme\.json"):
         FolderStore(tmp_path).read(PATH)
+
+
+def test_a_file_that_cannot_be_deleted_is_an_error(tmp_path: Path) -> None:
+    (tmp_path / PATH).mkdir(parents=True)
+    with pytest.raises(StorageError, match=r"couldn't delete .*acme\.json"):
+        FolderStore(tmp_path).delete(PATH)
+
+
+def test_half_a_file_is_not_listed(tmp_path: Path) -> None:
+    store = FolderStore(tmp_path)
+    store.write(PATH, b"{}")
+    (tmp_path / "state/lever/.other.json.partial").write_bytes(b"{")
+    assert store.list_files("state") == (PATH,)

@@ -61,6 +61,10 @@ def test_a_missing_container_is_an_error_not_a_missing_file(
         store.read(PATH)
     with pytest.raises(StorageError, match="ContainerNotFound"):
         store.write(PATH, b"{}")
+    with pytest.raises(StorageError, match="ContainerNotFound"):
+        store.list_files("postings")
+    with pytest.raises(StorageError, match="ContainerNotFound"):
+        store.delete(PATH)
 
 
 def test_a_refused_key_is_an_error(container: ContainerClient) -> None:
