@@ -15,6 +15,7 @@ Each ADR records one significant decision (or a batch of related sub-decisions) 
 | [0009](0009-search-index.md) | The search index: vectors, closed jobs, commands and keys | Accepted (2026-12-25) |
 | [0010](0010-spending-shutoff.md) | The spending shutoff: daily token limits that pause the models | Accepted (2026-12-25) |
 | [0011](0011-grounded-generation.md) | Job descriptions with checked citations: model, checks, grouping, eval | Accepted (2026-12-25) |
+| [0012](0012-hosted-retrieval.md) | Hosted retrieval: the contract, access keys, and the nightly refresh | Accepted (2026-12-26) |
 
 ## When to write a new ADR
 
