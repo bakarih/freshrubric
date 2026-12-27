@@ -2,7 +2,7 @@
 
 What each part of freshrubric is, why it's shaped this way, and how the pieces fit. [ADR-0001](adr/0001-reality-grounding-layer.md) and [ADR-0002](adr/0002-drift-detection-agent-swarm.md) are the authoritative decision records; this doc is the guided tour.
 
-> **Status:** partly built. In section 2, everything from the job boards to the search index is built for postings (M1 to M5), and so is searching it. It all runs from a local command, not yet on a schedule. Culture context, generation and citations are still design. See the [roadmap](roadmap.md).
+> **Status:** partly built. In section 2, everything from the job boards to a job description with citations is built for postings (M1 to M6). It all runs from a local command, not yet on a schedule. Culture context and the retrieve-only path are still design. See the [roadmap](roadmap.md).
 
 ## 1. Where this sits
 

@@ -11,7 +11,7 @@ paths:
 - **Every model deployment gets a daily token limit** in the shutoff, which is tested again before the model is used (ADR-0010).
 - **The shutoff's trigger address is a secret** (ADR-0010c): never an output, never printed.
 - **The Function App runs on Flex Consumption, on demand** (ADR-0004): always-ready instances stay at 0, and the maximum instance count stays deliberately low.
-- **Azure OpenAI before the automatic shutoff exists is for embeddings only, on a free trial with its spending limit on** (ADR-0009a). No chat models until the shutoff works.
+- **To test the shutoff, call the model.** Azure says "Paused" at once, but the chat model took 18 more minutes to refuse every call (ADR-0010).
 - **No secrets in templates or parameter files.** Secrets live in Key Vault (AGENTS.md, ADR-0001f).
 - **A new Azure resource type needs an ADR** before it appears here.
 - **Nothing personal in the repo** (ADR-0008e): no email address, user id, subscription id or resource name. `main.bicepparam` reads personal values from the environment.
