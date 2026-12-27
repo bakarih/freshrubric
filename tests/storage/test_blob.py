@@ -127,6 +127,14 @@ def test_signing_in_sends_a_token_and_no_key(unreachable: Unreachable) -> None:
     assert "a-token" not in str(caught.value)
 
 
+def test_a_container_is_only_created_when_asked_to(unreachable: Unreachable) -> None:
+    store = BlobStore.sign_in(ACCOUNT, SignedIn(), create=False)
+    assert unreachable.requests == []
+    with pytest.raises(StorageError, match="no route to host"):
+        store.read("a.json")
+    assert {request.method for request in unreachable.requests} == {"GET"}
+
+
 def test_unreachable_storage_is_retried_for_about_15_seconds(
     unreachable: Unreachable,
 ) -> None:

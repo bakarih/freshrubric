@@ -1,0 +1,8 @@
+{
+  "call": "POST /v1/retrieve",
+  "request": {
+    "role": "Customer Success Manager"
+  },
+  "status": 429,
+  "response": null
+}

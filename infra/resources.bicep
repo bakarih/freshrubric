@@ -197,9 +197,12 @@ resource insights 'Microsoft.Insights/components@2020-02-02' = {
   }
 }
 
+output storageAccountName string = storage.name
 output storageAccountUrl string = storage.properties.primaryEndpoints.blob
 output storageAccountId string = storage.id
+output searchServiceName string = search.name
 output searchUrl string = search.properties.endpoint
 output openAiAccountId string = openAi.id
 output openAiAccountName string = openAi.name
 output openAiUrl string = openAi.properties.endpoint
+output insightsName string = insights.name

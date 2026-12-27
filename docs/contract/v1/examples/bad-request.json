@@ -1,0 +1,13 @@
+{
+  "call": "POST /v1/retrieve",
+  "request": {
+    "role": "Customer Success Manager",
+    "limit": 20
+  },
+  "status": 400,
+  "response": {
+    "contract": "1.0",
+    "requestId": "0f6c1d52-7f0e-4c43-9c55-2a6de0a1b003",
+    "error": "bad_request"
+  }
+}

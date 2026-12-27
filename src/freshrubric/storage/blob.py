@@ -72,6 +72,7 @@ class BlobStore:
         credential: TokenCredential,
         *,
         container: str = DEFAULT_CONTAINER,
+        create: bool = True,
     ) -> Self:
         """Open a container with an Azure sign-in instead of a key (ADR-0008c).
 
@@ -79,7 +80,9 @@ class BlobStore:
             account_url: The storage account's address, such as
                 ``https://<account>.blob.core.windows.net``.
             credential: Who to sign in as.
-            container: The container's name. It's created if it's missing.
+            container: The container's name.
+            create: Whether to create the container if it's missing. Leave it out for
+                a sign-in that may only use the files in one.
 
         Returns:
             A store that writes to the container.
@@ -99,6 +102,8 @@ class BlobStore:
             msg = f"couldn't sign in to Azure: {error}"
             raise StorageError(msg) from error
         service = BlobServiceClient(account_url, credential=credential, **_PATIENCE)
+        if not create:
+            return cls(service.get_container_client(container))
         return cls._open(service, container)
 
     @classmethod
