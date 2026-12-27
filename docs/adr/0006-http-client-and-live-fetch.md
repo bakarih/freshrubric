@@ -73,3 +73,7 @@ The Greenhouse client asks for `pay_transparency=true` on the listing, and the n
 - If a board refuses GitHub's runners outright, the live job fails on every PR. That's handled in planning if it happens, not by loosening the check silently.
 - Greenhouse pay costs no extra requests while the listing keeps returning it.
 - Fetching every seed in one run, writing the results and the CLI are M3.
+
+## Later notes
+
+- **2026-12-26:** the maintainer chose 12 more companies, for frontier AI labs, large tech companies, and sales, support and finance roles: OpenAI, Anthropic, Mistral, Cohere, Perplexity, Scale AI, Databricks, DoorDash, Coinbase, Reddit, Notion and Ramp (ADR-0006c). Each board was read once in CI before it was added. A run is now 18 boards, one request at a time.

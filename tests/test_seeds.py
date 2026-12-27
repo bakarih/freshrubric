@@ -23,6 +23,18 @@ def test_the_checked_in_list() -> None:
         ("lever", "palantir", "Palantir"),
         ("ashby", "ashby", "Ashby"),
         ("ashby", "linear", "Linear"),
+        ("ashby", "openai", "OpenAI"),
+        ("greenhouse", "anthropic", "Anthropic"),
+        ("ashby", "mistral.ai", "Mistral"),
+        ("ashby", "cohere", "Cohere"),
+        ("ashby", "perplexity", "Perplexity"),
+        ("greenhouse", "scaleai", "Scale AI"),
+        ("greenhouse", "databricks", "Databricks"),
+        ("greenhouse", "doordashusa", "DoorDash"),
+        ("greenhouse", "coinbase", "Coinbase"),
+        ("greenhouse", "reddit", "Reddit"),
+        ("ashby", "notion", "Notion"),
+        ("ashby", "ramp", "Ramp"),
     ]
 
 
