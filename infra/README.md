@@ -71,6 +71,12 @@ Then search the open jobs:
 uv run freshrubric search "backend engineer"
 ```
 
+To try the hosted lookup's rules on 25 roles, seven of which should find nothing:
+
+```bash
+uv run python -m freshrubric.evals.lookups
+```
+
 ## Generate
 
 This costs a little each time.

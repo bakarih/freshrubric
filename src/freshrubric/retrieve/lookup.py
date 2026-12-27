@@ -6,7 +6,7 @@ from pydantic import ValidationError
 
 from freshrubric.contract import LONGEST_EXCERPT, Lookup, PostingExcerpt
 from freshrubric.retrieve.excerpt import choose_excerpt, count_skills
-from freshrubric.retrieve.fit import fits, seniority
+from freshrubric.retrieve.fit import fits, levels
 from freshrubric.search.query import Match, PostingsService, search
 
 # How many jobs to weigh. Search ranks by closeness, and many near ones don't fit.
@@ -33,7 +33,7 @@ def look_up(postings: PostingsService, lookup: Lookup) -> tuple[PostingExcerpt, 
     fitting = [match for match in found if fits(lookup.role, match.title)]
     fitting.sort(
         key=lambda match: (
-            seniority(match.title) != lookup.level,
+            lookup.level not in levels(match.title),
             -count_skills(match.description, lookup.skills),
         )
     )
