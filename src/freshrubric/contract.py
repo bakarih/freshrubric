@@ -33,7 +33,7 @@ Level = Literal[
     "vp",
     "executive",
 ]
-FailureCode = Literal["bad_request", "busy", "unavailable"]
+FailureCode = Literal["bad_request", "unavailable"]
 Skill = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)
 ]
@@ -123,6 +123,9 @@ class Found(_Answer):
 
 class Failure(_Answer):
     """The body of an answer that went wrong. It never repeats the request.
+
+    A refused key or too many requests has no body to rely on, because Azure answers
+    those before freshrubric runs.
 
     Attributes:
         contract: The version of the contract.
